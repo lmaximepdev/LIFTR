@@ -14,9 +14,9 @@
   1. Restaurer le dépôt depuis la dernière archive, puis `npm install`.
   2. Docker : `dockerd &` puis `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npx supabase start -x studio,logflare,vector,postgres-meta,supavisor,imgproxy`.
   3. `.env` : copier `.env.example`, renseigner la clé publishable affichée par `npx supabase status`.
-  4. `npm run test:integration` (71 tests) et `npx tsc --noEmit`.
-  5. Web (captures) : `EXPO_OFFLINE=1 npx expo start --web`.
-- **Phase en cours / prochaine action** : voir §6.
+  4. `npm test` (60 tests unitaires/composants), `npm run test:integration` (74 tests), `npx tsc --noEmit`, `npx eslint .`, `npm run export:check` (bundles iOS + Android).
+  5. Web (captures) : `EXPO_OFFLINE=1 npx expo start --web` ; données de démo : `npm run db:seed-dev` (connexion `demo@liftr.local` / `Demo-liftr-2026!`).
+- **État** : les 7 phases sont livrées (voir §6). Les étapes restantes dépendent de comptes à créer par le porteur du projet (Supabase hébergé, EAS, Apple, Google) : voir `docs/`.
 
 ## 1. Vision produit
 
@@ -47,7 +47,9 @@ Principes : actions fréquentes ultra-rapides (démarrer une séance, valider un
 | Polices | Space Grotesk (titres, chiffres) + Inter (texte) | Identité sportive et lisibilité |
 | Back-end | **Supabase** : Postgres 17, Auth, Storage, Realtime, Edge Functions (Deno) | Infrastructure unique au lancement (Free → Pro) |
 | Push | expo-notifications + Expo Push API appelée par une Edge Function | Android + iOS, sans serveur dédié |
-| Tests | Jest (jest-expo) + Testing Library RN ; tests d'intégration supabase-js contre la stack locale Docker | Tests réels des règles RLS |
+| Tests | Jest (jest-expo) + Testing Library RN 14 ; tests d'intégration supabase-js contre la stack locale Docker | Tests réels des règles RLS et du stockage |
+| Qualité | ESLint (`eslint-config-expo`, règles du React Compiler), TypeScript strict | Code compatible avec l'optimisation automatique du React Compiler |
+| Builds | EAS Build / Submit (`eas.json` : development, preview, production) + `expo-dev-client` | Builds cloud sans Mac, push testables en build de développement |
 
 ---
 
@@ -72,11 +74,12 @@ src/
 supabase/
   migrations/     Schéma SQL versionné (RLS, RPC, triggers, données de référence)
   functions/      Edge Functions : push-dispatch, delete-account
-  seed.sql        Données de démonstration — DÉVELOPPEMENT LOCAL UNIQUEMENT
+  data/           Source des données de référence (exercices, badges)
+scripts/          seed-dev.mjs (démo LOCALE uniquement), generate-icons.cjs, generate-reference-data.mjs
 tests/
-  unit/           Logique métier pure
-  integration/    Scénarios réels contre Supabase local (auth, RLS, storage)
-docs/             Guides (Supabase, stores, légal, architecture vidéo)
+  unit/           Logique métier pure + composants
+  integration/    Scénarios réels contre Supabase local (auth, RLS, storage, TUS)
+docs/             DEPLOIEMENT-SUPABASE, STORES, SECURITE, JURIDIQUE
 ```
 
 ### 3.2 Principes de sécurité
@@ -191,6 +194,11 @@ onboarding    pseudo/nom, unités, confidentialité
 | D11 | Session Supabase chiffrée (clé AES dans SecureStore) | Jetons non lisibles en clair sur l'appareil |
 | D12 | Défi « régularité » = N séances/semaine pendant X semaines (pas de série quotidienne) | Ne pas pousser à s'entraîner sans repos |
 | D13 | Pas de connexion Apple/Google tant que les identifiants ne sont pas fournis | Ne pas afficher de bouton non fonctionnel |
+| D14 | iPhone uniquement en v1 (`supportsTablet: false`) | Interface pensée pour le téléphone ; pas de captures iPad exigées ; l'app reste installable sur iPad |
+| D15 | Écrans d'édition initialisés une seule fois avec les données chargées (composant parent qui charge, éditeur enfant monté avec les valeurs initiales) | Un rafraîchissement en arrière-plan n'écrase jamais la saisie ; conforme aux règles du React Compiler |
+| D16 | Upload TUS : un 409 à la création = fichier déjà présent, considéré comme envoyé | Rejouer une publication interrompue ne boucle jamais (vérifié contre le vrai stockage) |
+| D17 | Numéros de build gérés par EAS (`appVersionSource: remote`) | Pas d'oubli d'incrément ; seule `version` est modifiée à la main |
+| D18 | Permissions Android minimales : localisation, superposition d'écran et écriture du stockage bloquées | Moins de permissions = validation Google Play plus simple et meilleure confiance |
 
 ---
 
@@ -199,31 +207,40 @@ onboarding    pseudo/nom, unités, confidentialité
 | Phase | Contenu | Statut |
 |---|---|---|
 | 1 | Analyse, architecture, stack locale de test | ✅ |
-| 1b | Schéma SQL (9 migrations), RLS, RPC, Edge Functions + 71 tests d'intégration | ✅ |
-| 2 | Fondations Expo : design system, logo, i18n FR/EN, auth complète, onboarding, navigation | ✅ (profil/réglages : en cours) |
-| 3 | Suivi sportif : séance en cours hors-ligne, sélecteur, fin de séance + file de synchro, détail, historique filtré, fiche exercice (schéma musculaire, graphiques, records), statistiques, routines, programmes | ✅ (testé de bout en bout dans le navigateur) |
-| 4 | Réseau social | ⏳ |
-| 5 | Coaching & vidéo | ⏳ (back-end + service média prêts) |
-| 6 | Challenges, badges, notifications push | ⏳ (back-end prêt) |
-| 7 | Audit, bundles iOS/Android, documentation, stores | ⏳ |
+| 1b | Schéma SQL (9 migrations), RLS, RPC, Edge Functions | ✅ |
+| 2 | Fondations : design system, logo, i18n FR/EN, auth complète, onboarding, navigation, profil, réglages (compte, préférences, confidentialité, notifications, données RGPD) | ✅ |
+| 3 | Suivi sportif : séance en cours hors-ligne, sélecteur, fin de séance + file de synchro, détail, historique filtré, fiche exercice (schéma musculaire, graphiques, records), statistiques, routines, programmes | ✅ |
+| 4 | Social : fil, publications (séance, photo, vidéo, texte), likes, commentaires et réponses, enregistrements, Explorer, recherche, profils publics, comptes privés, comparaison consentie, centre d'activité | ✅ |
+| 5 | Coaching : profil coach et certifications, demandes/invitations, partage choisi par l'élève, programmes attribués, vidéos privées avec retours horodatés | ✅ |
+| 6 | Challenges (officiels + amis), classements, badges, notifications temps réel et push, rappels locaux | ✅ |
+| 7 | Tests unitaires/composants, test TUS réel, ESLint, bundles iOS/Android, icônes, EAS, documentation, préparation stores | ✅ |
 
-### 6.1 Prochaine action
-Écrans Profil (le mien + public) et Réglages (compte, confidentialité, notifications, données RGPD), puis phase 4 (fil, publications, commentaires, Explorer).
+### 6.1 Prochaines actions (porteur du projet)
+1. Créer le projet Supabase hébergé et déployer (`docs/DEPLOIEMENT-SUPABASE.md`).
+2. Créer les comptes expo.dev, Apple Developer, Google Play, Firebase ; `eas init` ; builds `development` pour tester sur téléphone, notamment les notifications push (`docs/STORES.md`).
+3. Faire valider les textes juridiques et fournir les URL publiques (confidentialité, assistance, demande de suppression) (`docs/JURIDIQUE.md`).
 
 ### 6.2 Vérifié réellement
-- Inscription via l'interface (pseudo vérifié en direct) → onboarding → onglets.
-- Séance complète via l'interface : démarrer, ajouter un exercice (recherche sans accents), saisir/valider des séries, chrono de repos, terminer, enregistrement serveur, détail.
-- Back-end : 71 tests d'intégration (RLS, vidéo coach autorisée/refusée, RGPD, records, challenges).
+- **Navigateur (Playwright)** : inscription (pseudo vérifié en direct), onboarding, séance complète (saisie, chrono, fin, enregistrement serveur), publication via la file de synchronisation, fil, profil public, comparaison, centre d'activité, « Mon coach », challenges, classement, statistiques ; éditeurs pré-remplis (profil, programme, profil coach) après la refonte de la phase 7.
+- **Back-end** : 74 tests d'intégration (RLS, vidéo coach autorisée/refusée, RGPD, records, challenges, upload reprenable réel de 7 Mo avec reprise).
+- **Logique et composants** : 60 tests unitaires (calculs, séance en cours, file hors-ligne, client TUS, erreurs, composants).
+- **Compilation** : bundles Hermes iOS et Android générés (`expo export`) ; aucune clé secrète dans les bundles.
+- **Chaîne push** jusqu'à la fonction `push-dispatch` (préférences respectées) ; la livraison finale sur un téléphone n'est pas testable sans build natif et comptes Apple/Google.
 
 ## 7. Problèmes connus / limites
 
-- `docs.expo.dev`, `api.expo.dev` et `ghcr.io` (stockage des images) ne sont pas joignables depuis l'environnement de développement cloud : installation en mode `EXPO_OFFLINE=1`, images Supabase tirées depuis Docker Hub (`SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io`).
-- Pas de simulateur iOS/Android dans l'environnement cloud : vérification par compilation des bundles iOS/Android (`expo export`), tests Jest, et rendu web.
+- Pas de simulateur iOS/Android dans l'environnement de développement cloud : les écrans sont vérifiés sur le rendu web et les bundles natifs sont compilés, mais un **test sur de vrais téléphones** (build `development`) reste indispensable avant publication (caméra, vidéo, notifications, retours haptiques).
+- Notifications push : non testables de bout en bout sans projet EAS, clé APNs et FCM.
+- Vidéos : pas de compression côté appareil sur Android (nécessite un module natif) ; les métadonnées des vidéos (dont une éventuelle position GPS ajoutée par l'appareil photo) ne sont pas encore retirées — à traiter par transcodage serveur lors du passage à Bunny Stream / Cloudflare Stream. Les **photos**, elles, sont recompressées sans métadonnées.
+- Non construit (préparé dans les données ou l'architecture) : messagerie privée, annotations dessinées sur les vidéos, connexion Apple/Google, mises à jour à distance (`expo-updates`), liens universels, paiements.
+- `docs.expo.dev`, `api.expo.dev` et `ghcr.io` ne sont pas joignables depuis l'environnement de développement cloud : installation avec `EXPO_OFFLINE=1`, images Supabase tirées depuis Docker Hub (`SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io`).
 
 ---
 
 ## 8. Éléments nécessitant une validation professionnelle
 
-- Conditions générales d'utilisation et politique de confidentialité : **modèles à faire valider par un juriste** (RGPD, âge minimum par pays, transferts hors UE, hébergeur).
-- Âge minimum (16 ans par défaut, configurable) à confirmer selon les pays ciblés.
+Liste détaillée : [`docs/JURIDIQUE.md`](docs/JURIDIQUE.md). En résumé :
+- CGU et politique de confidentialité : **modèles à faire valider par un juriste** (RGPD, sous-traitants, transferts hors UE, durées de conservation).
+- Mesures corporelles et séances : possibles **données de santé** (art. 9 RGPD) → consentement explicite à confirmer.
+- Âge minimum (16 ans par défaut, configurable) à confirmer selon les pays ciblés ; DSA ; statut des coachs (carte professionnelle en France pour l'encadrement rémunéré) ; marque « LIFTR ».
 - Toute communication santé : LIFTR ne fournit aucun avis médical.

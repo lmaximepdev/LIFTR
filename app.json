@@ -10,8 +10,7 @@
     "backgroundColor": "#0B0C0E",
     "ios": {
       "bundleIdentifier": "app.liftr.mobile",
-      "supportsTablet": true,
-      "buildNumber": "1",
+      "supportsTablet": false,
       "infoPlist": {
         "NSCameraUsageDescription": "LIFTR utilise la caméra pour filmer tes exercices et les envoyer à ton coach, ou pour tes publications.",
         "NSMicrophoneUsageDescription": "LIFTR enregistre le son de tes vidéos d'entraînement.",
@@ -21,7 +20,6 @@
     },
     "android": {
       "package": "app.liftr.mobile",
-      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#0B0C0E",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -33,7 +31,9 @@
       ],
       "blockedPermissions": [
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_COARSE_LOCATION"
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
       "predictiveBackGestureEnabled": false
     },
@@ -52,7 +52,12 @@
           "imageWidth": 140
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-localization",
       "expo-video",
       "expo-sharing",

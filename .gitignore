@@ -57,3 +57,8 @@ supabase/functions/.local/
 
 # Vérification de compilation iOS/Android (npm run export:check)
 dist-check/
+
+# Clés de comptes de service (Firebase / Google Play) : SECRÈTES
+*firebase-adminsdk*.json
+*service-account*.json
+google-play-*.json

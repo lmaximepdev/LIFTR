@@ -61,6 +61,8 @@ export interface ActiveWorkout {
   programId: string | null;
   programDayId: string | null;
   exercises: ActiveExercise[];
+  /** Modification d'une séance déjà enregistrée (même identifiant ⇒ remplacement). */
+  isEdit?: boolean;
 }
 
 export interface RestTimerState {

@@ -27,6 +27,8 @@ interface ActiveWorkoutState {
   workout: ActiveWorkout | null;
   rest: RestTimerState | null;
   start: (options: StartOptions) => boolean;
+  /** Charge une séance enregistrée pour la modifier (si aucune séance en cours). */
+  loadForEdit: (workout: ActiveWorkout) => boolean;
   discard: () => void;
   setTitle: (title: string) => void;
   setNotes: (notes: string) => void;
@@ -130,6 +132,12 @@ export const useActiveWorkout = create<ActiveWorkoutState>()(
             exercises: (options.plan ?? []).map(exerciseFromPlan),
           },
         });
+        return true;
+      },
+
+      loadForEdit: (workout) => {
+        if (get().workout) return false;
+        set({ workout: { ...workout, isEdit: true }, rest: null });
         return true;
       },
 

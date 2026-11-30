@@ -54,6 +54,10 @@ export interface ThemeColors {
   overlay: string;
   skeleton: string;
   tabBar: string;
+  /** Série unique des graphiques (validée : bande de luminosité + contraste ≥ 3:1). */
+  chartSeries: string;
+  chartSeriesWash: string;
+  chartGrid: string;
 }
 
 export const darkColors: ThemeColors = {
@@ -82,6 +86,9 @@ export const darkColors: ThemeColors = {
   overlay: 'rgba(0, 0, 0, 0.62)',
   skeleton: '#1E2127',
   tabBar: 'rgba(11, 12, 14, 0.96)',
+  chartSeries: '#7FB012',
+  chartSeriesWash: 'rgba(127, 176, 18, 0.10)',
+  chartGrid: '#23272E',
 };
 
 export const lightColors: ThemeColors = {
@@ -110,6 +117,9 @@ export const lightColors: ThemeColors = {
   overlay: 'rgba(13, 15, 18, 0.45)',
   skeleton: '#E7EAEE',
   tabBar: 'rgba(255, 255, 255, 0.97)',
+  chartSeries: '#4C7A00',
+  chartSeriesWash: 'rgba(76, 122, 0, 0.10)',
+  chartGrid: '#E3E6EB',
 };
 
 export const spacing = {

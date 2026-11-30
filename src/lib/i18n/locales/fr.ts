@@ -148,6 +148,7 @@ export const fr = {
     sec: 's',
     hour: 'h',
     tonnes: 't',
+    weekShort: 'sem.',
   },
   muscles: {
     chest: 'Pectoraux',
@@ -253,6 +254,8 @@ export const fr = {
     emptyBody: 'Ajoute ton premier exercice pour commencer.',
     set: 'Série',
     previous: 'Précédent',
+    previousShort: 'Préc.',
+    setShort: 'Série',
     weight: 'Charge',
     addedWeight: 'Lest',
     assistance: 'Assistance',
@@ -328,6 +331,8 @@ export const fr = {
     archived: 'Exercice archivé',
     musclesWorked: 'Muscles sollicités',
     safety: 'Arrête l’exercice en cas de douleur. En cas de doute, demande conseil à un professionnel.',
+    front: 'Face',
+    back: 'Dos',
   },
   history: {
     title: 'Historique',
@@ -362,6 +367,8 @@ export const fr = {
     range6m: '6M',
     range1y: '1A',
     rangeAll: 'Tout',
+    showValues: 'Voir les valeurs',
+    hideValues: 'Masquer les valeurs',
   },
   routines: {
     title: 'Routine',
@@ -483,6 +490,9 @@ export const fr = {
     bodyweightHint: 'Utilisé pour les comparaisons relatives (facultatif).',
     becomeCoach: 'Devenir coach',
     coachSpace: 'Espace coach',
+  },
+  coach: {
+    assignProgram: 'Attribuer à un élève',
   },
   legal: {
     draftWarning: 'Document de travail à faire valider par un professionnel du droit avant publication.',

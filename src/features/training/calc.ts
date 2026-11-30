@@ -36,12 +36,17 @@ export function formatWeight(kg: number | null | undefined, units: 'kg' | 'lb', 
 }
 
 /** Volume lisible : 12 450 kg → « 12,5 t » au-delà de 10 tonnes. */
+/** Formatage localisé ; l'espace fine insécable (U+202F) absente des polices est remplacée. */
+export function formatNumber(value: number, locale: string, options?: Intl.NumberFormatOptions): string {
+  return new Intl.NumberFormat(locale, options).format(value).replace(/\u202F/g, '\u00A0');
+}
+
 export function formatVolume(kg: number | null | undefined, units: 'kg' | 'lb', locale = 'fr'): string {
   const value = toDisplayWeight(kg ?? 0, units) ?? 0;
   if (units === 'kg' && value >= 10_000) {
-    return `${(value / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })} t`;
+    return `${formatNumber(value / 1000, locale, { maximumFractionDigits: 1 })} t`;
   }
-  return `${Math.round(value).toLocaleString(locale)} ${units}`;
+  return `${formatNumber(Math.round(value), locale)} ${units}`;
 }
 
 export function formatDuration(totalSeconds: number | null | undefined): string {

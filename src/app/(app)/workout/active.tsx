@@ -1,0 +1,156 @@
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { router } from 'expo-router';
+import { ChevronDown, Dumbbell, Plus } from 'lucide-react-native';
+import { useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Button, EmptyState, IconButton, Text, confirm, toast } from '@/components/ui';
+import { usePreferences } from '@/features/settings/preferences-store';
+import { useActiveWorkout } from '@/features/training/active-workout-store';
+import { formatDuration, formatVolume, workoutTotals } from '@/features/training/calc';
+import { ExerciseCard } from '@/features/training/components/ExerciseCard';
+import { RestTimerBar } from '@/features/training/components/RestTimerBar';
+import { useKnownBests, useLastPerformance } from '@/features/training/hooks';
+import { countCompletedSets, hasIncompleteSets } from '@/features/training/payload';
+import { useNow } from '@/hooks/useNow';
+import { cancelRestEnd } from '@/services/notifications/local';
+import { useTheme } from '@/theme/ThemeProvider';
+import { layout } from '@/theme/tokens';
+
+export default function ActiveWorkoutScreen() {
+  const { t, i18n } = useTranslation();
+  const { colors, typography } = useTheme();
+  const workout = useActiveWorkout((s) => s.workout);
+  const rest = useActiveWorkout((s) => s.rest);
+  const units = usePreferences((s) => s.units);
+  const keepAwake = usePreferences((s) => s.keepScreenAwake);
+  const now = useNow(1000, !!workout);
+  const exerciseIds = useMemo(() => [...new Set((workout?.exercises ?? []).map((e) => e.exerciseId))], [workout?.exercises]);
+  const lastPerformance = useLastPerformance(exerciseIds);
+  const bests = useKnownBests();
+
+  useEffect(() => {
+    if (!keepAwake || Platform.OS === 'web') return;
+    void activateKeepAwakeAsync('liftr-workout').catch(() => undefined);
+    return () => {
+      void deactivateKeepAwake('liftr-workout').catch(() => undefined);
+    };
+  }, [keepAwake]);
+
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/training'));
+
+  if (!workout) {
+    return (
+      <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]}>
+        <EmptyState icon={Dumbbell} title={t('errors.notFound')} actionLabel={t('common.back')} onAction={close} />
+      </SafeAreaView>
+    );
+  }
+
+  const totals = workoutTotals(workout);
+  const elapsed = (now - Date.parse(workout.startedAt)) / 1000;
+
+  const finish = async () => {
+    if (countCompletedSets(workout) === 0) {
+      toast.error(t('workout.noCompletedSets'));
+      return;
+    }
+    if (hasIncompleteSets(workout)) {
+      const ok = await confirm({
+        title: t('workout.incompleteSetsTitle'),
+        message: t('workout.incompleteSetsBody'),
+        confirmLabel: t('workout.finish'),
+        cancelLabel: t('common.cancel'),
+      });
+      if (!ok) return;
+    }
+    router.push('/workout/finish');
+  };
+
+  const discard = async () => {
+    const ok = await confirm({
+      title: t('workout.discard'),
+      message: t('workout.discardConfirm'),
+      confirmLabel: t('common.discard'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+    });
+    if (!ok) return;
+    void cancelRestEnd();
+    useActiveWorkout.getState().discard();
+    router.replace('/training');
+  };
+
+  return (
+    <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.background }]}>
+      <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
+        <IconButton icon={ChevronDown} accessibilityLabel={t('workout.minimize')} onPress={close} />
+        <View style={styles.timer}>
+          <Text variant="stat" tabular accessibilityLabel={`${t('workout.elapsed')} ${formatDuration(elapsed)}`}>
+            {formatDuration(elapsed)}
+          </Text>
+          <Text variant="caption" color="textSecondary" tabular>
+            {t('workout.progress', { done: totals.completedSets, total: totals.totalSets })} · {formatVolume(totals.volumeKg, units, i18n.language)}
+          </Text>
+        </View>
+        <Button title={t('workout.finish')} size="sm" onPress={() => void finish()} />
+      </View>
+
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={[styles.content, { paddingBottom: rest ? 240 : 48 }]}
+        >
+          <TextInput
+            value={workout.title}
+            onChangeText={(title) => useActiveWorkout.getState().setTitle(title)}
+            maxLength={100}
+            accessibilityLabel={t('workout.defaultTitle')}
+            style={[typography.title1, styles.title, { color: colors.text }]}
+          />
+          <TextInput
+            value={workout.notes}
+            onChangeText={(notes) => useActiveWorkout.getState().setNotes(notes)}
+            placeholder={t('workout.notesPlaceholder')}
+            placeholderTextColor={colors.textTertiary}
+            multiline
+            maxLength={2000}
+            accessibilityLabel={t('workout.notes')}
+            style={[typography.subhead, styles.workoutNotes, { color: colors.textSecondary }]}
+          />
+
+          {workout.exercises.length === 0 ? (
+            <EmptyState compact icon={Dumbbell} title={t('workout.emptyTitle')} message={t('workout.emptyBody')} />
+          ) : (
+            workout.exercises.map((exercise, index) => (
+              <ExerciseCard
+                key={exercise.id}
+                exercise={exercise}
+                index={index}
+                count={workout.exercises.length}
+                previous={lastPerformance.data?.[exercise.exerciseId]}
+                bests={bests.get(exercise.exerciseId)}
+              />
+            ))
+          )}
+
+          <Button title={t('workout.addExercises')} icon={Plus} size="lg" fullWidth onPress={() => router.push('/exercises/picker?mode=add')} />
+          <Button title={t('workout.discard')} variant="danger" fullWidth onPress={() => void discard()} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+      <RestTimerBar />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  timer: { flex: 1, alignItems: 'center' },
+  content: { padding: 12, gap: 14, width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' },
+  title: { paddingHorizontal: 4, paddingVertical: 4 },
+  workoutNotes: { paddingHorizontal: 4, minHeight: 24 },
+});

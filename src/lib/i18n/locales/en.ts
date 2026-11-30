@@ -150,6 +150,7 @@ export const en: TranslationShape = {
     sec: 's',
     hour: 'h',
     tonnes: 't',
+    weekShort: 'wk',
   },
   muscles: {
     chest: 'Chest',
@@ -255,6 +256,8 @@ export const en: TranslationShape = {
     emptyBody: 'Add your first exercise to get started.',
     set: 'Set',
     previous: 'Previous',
+    previousShort: 'Prev.',
+    setShort: 'Set',
     weight: 'Weight',
     addedWeight: 'Added',
     assistance: 'Assist',
@@ -330,6 +333,8 @@ export const en: TranslationShape = {
     archived: 'Exercise archived',
     musclesWorked: 'Muscles worked',
     safety: 'Stop the exercise if you feel pain. When in doubt, ask a professional.',
+    front: 'Front',
+    back: 'Back',
   },
   history: {
     title: 'History',
@@ -364,6 +369,8 @@ export const en: TranslationShape = {
     range6m: '6M',
     range1y: '1Y',
     rangeAll: 'All',
+    showValues: 'Show values',
+    hideValues: 'Hide values',
   },
   routines: {
     title: 'Routine',
@@ -485,6 +492,9 @@ export const en: TranslationShape = {
     bodyweightHint: 'Used for relative comparisons (optional).',
     becomeCoach: 'Become a coach',
     coachSpace: 'Coach space',
+  },
+  coach: {
+    assignProgram: 'Assign to a client',
   },
   legal: {
     draftWarning: 'Working draft: must be reviewed by a legal professional before publication.',

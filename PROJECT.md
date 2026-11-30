@@ -9,12 +9,14 @@
 
 > Section à lire en premier pour reprendre le travail (nouvelle session, limite atteinte, etc.).
 
-- **Phase en cours** : voir le tableau §6 « Avancement ».
-- **Prochaine action** : voir §6.1.
-- **Lancer l'environnement local** : voir `README.md` (Docker + `npx supabase start`, puis `npm start`).
-- **Sauvegarde** : commits Git locaux + bundle Git envoyé à chaque jalon. Dès qu'un dépôt GitHub est relié, tout est poussé.
-
----
+- **Sauvegarde** : pas de GitHub (choix de l'utilisateur). Commits Git locaux + archives envoyées dans la conversation à chaque jalon : `liftr-source.zip` (code) et `liftr.bundle` (historique Git ; restauration : `git clone liftr.bundle liftr`).
+- **Restaurer l'environnement de dev** (si le conteneur a été réinitialisé) :
+  1. Restaurer le dépôt depuis la dernière archive, puis `npm install`.
+  2. Docker : `dockerd &` puis `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npx supabase start -x studio,logflare,vector,postgres-meta,supavisor,imgproxy`.
+  3. `.env` : copier `.env.example`, renseigner la clé publishable affichée par `npx supabase status`.
+  4. `npm run test:integration` (71 tests) et `npx tsc --noEmit`.
+  5. Web (captures) : `EXPO_OFFLINE=1 npx expo start --web`.
+- **Phase en cours / prochaine action** : voir §6.
 
 ## 1. Vision produit
 
@@ -197,18 +199,21 @@ onboarding    pseudo/nom, unités, confidentialité
 | Phase | Contenu | Statut |
 |---|---|---|
 | 1 | Analyse, architecture, stack locale de test | ✅ |
-| 1b | Schéma SQL, RLS, RPC + tests d'autorisations | 🔄 en cours |
-| 2 | Fondations Expo (design system, auth, profils, paramètres) | ⏳ |
-| 3 | Suivi sportif | ⏳ |
+| 1b | Schéma SQL (9 migrations), RLS, RPC, Edge Functions + 71 tests d'intégration | ✅ |
+| 2 | Fondations Expo : design system, logo, i18n FR/EN, auth complète, onboarding, navigation | ✅ (profil/réglages : en cours) |
+| 3 | Suivi sportif : séance en cours hors-ligne, sélecteur, fin de séance + file de synchro, détail, historique filtré, fiche exercice (schéma musculaire, graphiques, records), statistiques, routines, programmes | ✅ (testé de bout en bout dans le navigateur) |
 | 4 | Réseau social | ⏳ |
-| 5 | Coaching & vidéo | ⏳ |
-| 6 | Challenges, badges, notifications push | ⏳ |
+| 5 | Coaching & vidéo | ⏳ (back-end + service média prêts) |
+| 6 | Challenges, badges, notifications push | ⏳ (back-end prêt) |
 | 7 | Audit, bundles iOS/Android, documentation, stores | ⏳ |
 
 ### 6.1 Prochaine action
-Écrire et appliquer les migrations SQL (`supabase/migrations/`), puis les tests d'intégration RLS.
+Écrans Profil (le mien + public) et Réglages (compte, confidentialité, notifications, données RGPD), puis phase 4 (fil, publications, commentaires, Explorer).
 
----
+### 6.2 Vérifié réellement
+- Inscription via l'interface (pseudo vérifié en direct) → onboarding → onglets.
+- Séance complète via l'interface : démarrer, ajouter un exercice (recherche sans accents), saisir/valider des séries, chrono de repos, terminer, enregistrement serveur, détail.
+- Back-end : 71 tests d'intégration (RLS, vidéo coach autorisée/refusée, RGPD, records, challenges).
 
 ## 7. Problèmes connus / limites
 

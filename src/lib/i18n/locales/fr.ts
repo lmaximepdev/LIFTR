@@ -623,6 +623,10 @@ export const fr = {
     empty: 'Aucune notification pour le moment.',
     new: 'Nouveau',
     earlier: 'Plus tôt',
+    likeGrouped_one: '{{name}} et {{count}} autre personne ont aimé ta publication.',
+    likeGrouped_other: '{{name}} et {{count}} autres personnes ont aimé ta publication.',
+    andOthers_one: '{{name}} et {{count}} autre',
+    andOthers_other: '{{name}} et {{count}} autres',
     types: {
       follow: '{{name}} a commencé à te suivre.',
       follow_request: '{{name}} souhaite te suivre.',

@@ -625,6 +625,10 @@ export const en: TranslationShape = {
     empty: 'No notifications yet.',
     new: 'New',
     earlier: 'Earlier',
+    likeGrouped_one: '{{name}} and {{count}} other liked your post.',
+    likeGrouped_other: '{{name}} and {{count}} others liked your post.',
+    andOthers_one: '{{name}} and {{count}} other',
+    andOthers_other: '{{name}} and {{count}} others',
     types: {
       follow: '{{name}} started following you.',
       follow_request: '{{name}} wants to follow you.',

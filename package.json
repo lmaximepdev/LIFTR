@@ -84,7 +84,8 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local --schema public > src/types/database.ts",
     "db:reference-data": "node scripts/generate-reference-data.mjs",
-    "export:check": "expo export --platform ios --platform android --output-dir dist-check"
+    "export:check": "expo export --platform ios --platform android --output-dir dist-check",
+    "db:seed-dev": "node scripts/seed-dev.mjs"
   },
   "private": true
 }

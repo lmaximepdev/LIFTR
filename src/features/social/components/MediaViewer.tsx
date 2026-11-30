@@ -95,7 +95,8 @@ function VideoPage({ uri, active, width, height }: { uri: string; active: boolea
     if (active) player.play();
     else player.pause();
   }, [active, player]);
-  return <VideoView player={player} style={{ width, height }} contentFit="contain" nativeControls />;
+  // textureView : rendu fiable dans une fenêtre modale et pendant le balayage entre médias (Android).
+  return <VideoView player={player} style={{ width, height }} contentFit="contain" nativeControls surfaceType="textureView" />;
 }
 
 const styles = StyleSheet.create({

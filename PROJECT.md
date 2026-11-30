@@ -16,8 +16,10 @@
   3. `.env` : copier `.env.example`, renseigner la clé publishable affichée par `npx supabase status`.
   4. `npm test` (60 tests unitaires/composants), `npm run test:integration` (74 tests), `npx tsc --noEmit`, `npx eslint .`, `npm run export:check` (bundles iOS + Android).
   5. Web (captures) : `EXPO_OFFLINE=1 npx expo start --web` ; données de démo : `npm run db:seed-dev` (connexion `demo@liftr.local` / `Demo-liftr-2026!`).
-- **État** : les 7 phases sont livrées (voir §6). **Back-end hébergé déployé et vérifié** : projet Supabase « LIFTR » (réf. `vhvddeccwpljpsympdrq`, région eu-west-1) — 10 migrations, fonctions `delete-account` et `push-dispatch`, secrets push (fonction + Vault), auth (`liftr://`, confirmation e-mail désactivée pour la phase de test). Vérification : `scripts/smoke-remote.mjs` (28/28). Le jeton Supabase de l'utilisateur (7 jours) est un « network secret » de l'environnement cloud, injecté par le proxy pour `api.supabase.com`.
-- **Prochaine étape** : installer l'app sur les téléphones de test (Android : APK via EAS ; iPhone : Expo Go via un ordinateur ou compte Apple Developer).
+- **État** : les 7 phases sont livrées (voir §6). **Back-end hébergé déployé et vérifié** : projet Supabase « LIFTR » (réf. `vhvddeccwpljpsympdrq`, région eu-west-1) — 11 migrations, fonctions `delete-account` et `push-dispatch`, secrets push (fonction + Vault), auth (`liftr://`, confirmation e-mail désactivée pour la phase de test). Vérification : `scripts/smoke-remote.mjs` (28/28). Le jeton Supabase de l'utilisateur (7 jours) est un « network secret » de l'environnement cloud, injecté par le proxy pour `api.supabase.com`.
+- **EAS** : projet Expo `@lmaximepdev/liftr` (projectId dans `app.json`), variables `EXPO_PUBLIC_SUPABASE_*` créées sur EAS pour development/preview/production, keystore Android géré par EAS. Jeton Expo de l'utilisateur = « network secret » pour `api.expo.dev` (commandes : `EXPO_TOKEN=proxy-injected npx eas-cli@latest …`).
+- **Test sur téléphones** : 2 Android → APK du profil `preview` (`eas build -p android --profile preview`), lien d'installation à ouvrir sur chaque téléphone. Push Android : nécessite Firebase (FCM), pas encore configuré.
+- **Audit Supabase (advisors)** : sécurité → seuls avertissements = fonctions SECURITY DEFINER appelables (voulu : machines à états avec contrôles explicites, testées ; `is_username_available` ouverte aux visiteurs pour l'inscription). Performance → index des clés étrangères ajoutés (migration 11) ; reste 3 tables avec plusieurs politiques permissives (optimisation possible, comportement validé).
 
 ## 1. Vision produit
 
@@ -211,7 +213,7 @@ onboarding    pseudo/nom, unités, confidentialité
 | Phase | Contenu | Statut |
 |---|---|---|
 | 1 | Analyse, architecture, stack locale de test | ✅ |
-| 1b | Schéma SQL (10 migrations), RLS, RPC, Edge Functions | ✅ |
+| 1b | Schéma SQL (11 migrations), RLS, RPC, Edge Functions | ✅ |
 | 2 | Fondations : design system, logo, i18n FR/EN, auth complète, onboarding, navigation, profil, réglages (compte, préférences, confidentialité, notifications, données RGPD) | ✅ |
 | 3 | Suivi sportif : séance en cours hors-ligne, sélecteur, fin de séance + file de synchro, détail, historique filtré, fiche exercice (schéma musculaire, graphiques, records), statistiques, routines, programmes | ✅ |
 | 4 | Social : fil, publications (séance, photo, vidéo, texte), likes, commentaires et réponses, enregistrements, Explorer, recherche, profils publics, comptes privés, comparaison consentie, centre d'activité | ✅ |

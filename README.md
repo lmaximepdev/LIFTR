@@ -47,7 +47,7 @@ npx supabase start          # base, auth, stockage, temps réel (Docker)
 npx supabase status         # affiche l'URL de l'API et la clé « Publishable »
 ```
 
-Les 10 migrations (schéma, RLS, fonctions, bibliothèque d'exercices, badges, privilèges explicites de l'API) sont appliquées automatiquement.
+Les 11 migrations (schéma, RLS, fonctions, bibliothèque d'exercices, badges, privilèges explicites de l'API) sont appliquées automatiquement.
 
 ### 3. Configurer l'application
 

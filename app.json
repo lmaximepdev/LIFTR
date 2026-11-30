@@ -1,46 +1,84 @@
 {
   "expo": {
-    "name": "liftr",
+    "name": "LIFTR",
     "slug": "liftr",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
     "scheme": "liftr",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/images/icon.png",
+    "backgroundColor": "#0B0C0E",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "app.liftr.mobile",
+      "supportsTablet": true,
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSCameraUsageDescription": "LIFTR utilise la caméra pour filmer tes exercices et les envoyer à ton coach, ou pour tes publications.",
+        "NSMicrophoneUsageDescription": "LIFTR enregistre le son de tes vidéos d'entraînement.",
+        "NSPhotoLibraryUsageDescription": "LIFTR accède à tes photos et vidéos pour les publier ou les envoyer à ton coach.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "app.liftr.mobile",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0B0C0E",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "bundler": "metro"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#0B0C0E",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 120
         }
       ],
       "expo-secure-store",
       "expo-localization",
       "expo-video",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "LIFTR accède à tes photos et vidéos pour les publier ou les envoyer à ton coach.",
+          "cameraPermission": "LIFTR utilise la caméra pour filmer tes exercices.",
+          "microphonePermission": "LIFTR enregistre le son de tes vidéos d'entraînement."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#C5F23A",
+          "defaultChannel": "default"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {}
     }
   }
 }

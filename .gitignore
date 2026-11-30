@@ -41,3 +41,15 @@ example
 # generated native folders
 /ios
 /android
+
+# Environment & secrets (never commit)
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
+
+# Test artifacts
+coverage/
+*.bundle

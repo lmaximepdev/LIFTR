@@ -30,12 +30,22 @@ Depuis le dossier du projet :
 ```bash
 npx supabase login                         # ouvre le navigateur
 npx supabase link --project-ref <ref>      # demande le mot de passe de la base
-npx supabase db push                       # applique les 9 migrations
+npx supabase db push                       # applique les 10 migrations
 ```
 
 Les migrations créent : tables et index, RLS sur toutes les tables, fonctions (schéma `private` non exposé), buckets de stockage privés (`post-media`, `coach-videos`) et public (`avatars`) avec leurs règles, bibliothèque d'exercices et badges (données de référence, nécessaires en production), tâches planifiées `pg_cron` (challenges officiels mensuels).
 
 Vérifier ensuite dans **Database → Extensions** que `pg_cron`, `pg_net`, `pg_trgm` et `unaccent` sont actives (elles le sont via les migrations).
+
+> **Privilèges de l'API** : les nouveaux projets Supabase n'exposent plus automatiquement les tables et fonctions créées (réglage « Data API » à la création). La migration `20261130100900_explicit_api_grants.sql` accorde explicitement aux rôles `anon`, `authenticated` et `service_role` exactement les droits validés par les tests : le schéma fonctionne quel que soit ce réglage. Toute nouvelle table ou fonction doit recevoir ses `GRANT` explicites dans sa migration.
+
+Après le déploiement, lancer le **test de bout en bout** (il crée 3 comptes temporaires avec la clé publishable, vérifie séances, records, social, confidentialité, stockage privé et coaching vidéo, puis supprime ces comptes et leurs fichiers) :
+
+```bash
+LIFTR_SMOKE_URL=https://<ref>.supabase.co LIFTR_SMOKE_KEY=sb_publishable_xxx node scripts/smoke-remote.mjs
+```
+
+Il nécessite que la confirmation des e-mails soit désactivée pendant son exécution (voir §4).
 
 > Ne **jamais** exécuter `npm run db:seed-dev` sur le projet de production (le script le refuse de toute façon).
 
@@ -48,7 +58,7 @@ Vérifier ensuite dans **Database → Extensions** que `pg_cron`, `pg_net`, `pg_
 
 **Authentication → Sign In / Providers → Email**
 
-- Activer **Confirm email** (recommandé en production) : l'e-mail de confirmation ramène dans l'app via `liftr://auth/callback`.
+- **Confirm email** : *désactivé pendant la phase de test* (sans SMTP personnalisé, Supabase n'envoie des e-mails qu'aux membres de l'équipe du projet). **À réactiver avant le lancement public**, une fois le SMTP configuré : l'e-mail de confirmation ramène alors dans l'app via `liftr://auth/callback`.
 - Longueur minimale du mot de passe : **8** (identique à la validation de l'app).
 
 **Authentication → Emails → SMTP Settings**

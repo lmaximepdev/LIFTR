@@ -1,0 +1,189 @@
+#!/usr/bin/env node
+/**
+ * Vérification de bout en bout d'un projet Supabase DÉPLOYÉ.
+ *
+ * Crée 3 comptes TEMPORAIRES avec la clé publishable (exactement comme l'app),
+ * vérifie les règles essentielles (séances, records, social, confidentialité,
+ * stockage privé, coaching vidéo), puis SUPPRIME ces comptes et leurs fichiers
+ * via la fonction serveur delete-account (elle aussi vérifiée), même en cas d'échec.
+ *
+ * Usage :
+ *   LIFTR_SMOKE_URL=https://<ref>.supabase.co LIFTR_SMOKE_KEY=sb_publishable_xxx node scripts/smoke-remote.mjs
+ * Prérequis : la confirmation des e-mails doit être désactivée (sinon les comptes
+ * temporaires ne peuvent pas se connecter).
+ */
+import { randomUUID } from 'node:crypto';
+
+import { createClient } from '@supabase/supabase-js';
+
+const url = process.env.LIFTR_SMOKE_URL?.replace(/\/$/, '');
+const key = process.env.LIFTR_SMOKE_KEY;
+if (!url || !key) {
+  console.error('Variables requises : LIFTR_SMOKE_URL et LIFTR_SMOKE_KEY (clé publishable).');
+  process.exit(1);
+}
+if (key.startsWith('sb_secret_')) {
+  console.error('Refus : utiliser la clé publishable, jamais la clé secrète.');
+  process.exit(1);
+}
+
+const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+const run = randomUUID().replace(/-/g, '').slice(0, 8);
+const users = [];
+let failures = 0;
+
+function check(label, ok, detail = '') {
+  if (!ok) failures += 1;
+  console.log(`${ok ? '✓' : '✗'} ${label}${detail ? ` — ${detail}` : ''}`);
+}
+
+async function signUp(tag) {
+  const client = createClient(url, key, options);
+  const email = `liftr-smoke-${run}-${tag}@example.com`;
+  const password = `Smoke-${randomUUID()}`;
+  const username = `smoke_${run}_${tag}`;
+  const { data, error } = await client.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { username, display_name: `Test ${tag.toUpperCase()}`, locale: 'fr', terms_version: '2026-11-30', privacy_version: '2026-11-30', age_confirmed: true },
+    },
+  });
+  if (error) throw new Error(`Inscription ${tag} : ${error.message}`);
+  if (!data.session) throw new Error('Aucune session : la confirmation des e-mails est active.');
+  const user = { tag, id: data.user.id, email, password, username, client, token: data.session.access_token };
+  users.push(user);
+  return user;
+}
+
+const daysAgo = (n) => new Date(Date.now() - n * 86_400_000).toISOString();
+function workout(exerciseId, sets, ago) {
+  const started = daysAgo(ago);
+  const ended = new Date(Date.parse(started) + 50 * 60_000).toISOString();
+  return {
+    id: randomUUID(),
+    title: 'Séance de vérification',
+    started_at: started,
+    ended_at: ended,
+    timezone: 'Europe/Paris',
+    exercises: [
+      {
+        id: randomUUID(),
+        exercise_id: exerciseId,
+        rest_seconds: 120,
+        sets: sets.map(([weight_kg, reps]) => ({ id: randomUUID(), set_type: 'normal', weight_kg, reps, completed_at: ended })),
+      },
+    ],
+  };
+}
+
+const jpeg = () => Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, ...new Array(512).fill(0), 0xff, 0xd9]);
+function mp4(bytes = 2048) {
+  const data = new Uint8Array(bytes);
+  [0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32].forEach((b, i) => (data[i] = b));
+  return data;
+}
+
+async function main() {
+  const a = await signUp('a');
+  const b = await signUp('b');
+  const c = await signUp('c');
+  check('inscription et connexion de 3 comptes temporaires', true);
+
+  const profile = await a.client.from('profiles').select('username').eq('id', a.id).single();
+  check('profil créé par le serveur à l’inscription', profile.data?.username === a.username, profile.error?.message);
+
+  const library = await a.client.from('exercises').select('id', { count: 'exact', head: true }).is('owner_id', null);
+  check('bibliothèque de 91 exercices', library.count === 91, String(library.count));
+
+  // --- Entraînement ---------------------------------------------------------
+  const bench = (await a.client.from('exercises').select('id').eq('slug', 'barbell_bench_press').single()).data.id;
+  const first = await a.client.rpc('save_workout', { p_workout: workout(bench, [[60, 8], [65, 6]], 3) });
+  check('enregistrement d’une séance', !first.error, first.error?.message);
+  const heavier = workout(bench, [[72.5, 5]], 1);
+  const second = await a.client.rpc('save_workout', { p_workout: heavier });
+  const recordTypes = (second.data?.new_records ?? []).map((r) => r.record_type);
+  check('records calculés par le serveur', recordTypes.length > 0, recordTypes.join(', '));
+  await a.client.rpc('save_workout', { p_workout: heavier });
+  const count = await a.client.from('workouts').select('id', { count: 'exact', head: true }).eq('user_id', a.id);
+  check('renvoi d’une séance sans doublon (hors-ligne)', count.count === 2, `${count.count} séances`);
+
+  // --- Social ---------------------------------------------------------------
+  const post = await a.client.rpc('create_post', { p_post: { type: 'workout', workout_id: heavier.id, body: 'Vérification', visibility: 'public' } });
+  check('publication d’une séance', !post.error, post.error?.message);
+  const follow = await b.client.from('follows').insert({ follower_id: b.id, following_id: a.id });
+  check('abonnement', !follow.error, follow.error?.message);
+  const feed = await b.client.rpc('get_home_feed', { p_limit: 20 }).select('id');
+  check('la publication apparaît dans le fil de l’abonné', (feed.data ?? []).some((p) => p.id === post.data), feed.error?.message);
+  const like = await b.client.from('likes').insert({ post_id: post.data, user_id: b.id });
+  check('like', !like.error, like.error?.message);
+  const comment = await b.client.from('comments').insert({ post_id: post.data, author_id: b.id, body: 'Bravo !' });
+  check('commentaire', !comment.error, comment.error?.message);
+  const notifications = await a.client.from('notifications').select('type').in('type', ['like', 'comment', 'follow']);
+  check('notifications créées (abonnement, like, commentaire)', (notifications.data ?? []).length >= 3, (notifications.data ?? []).map((n) => n.type).join(', '));
+  await b.client.from('posts').update({ like_count: 9999 }).eq('id', post.data);
+  const counter = await a.client.from('posts').select('like_count').eq('id', post.data).single();
+  check('compteur de likes impossible à falsifier', counter.data?.like_count === 1, String(counter.data?.like_count));
+
+  const secret = await a.client.rpc('create_post', { p_post: { type: 'text', body: 'Privé', visibility: 'private' } });
+  const peek = await c.client.from('posts').select('id').eq('id', secret.data);
+  check('publication privée invisible pour un inconnu', (peek.data ?? []).length === 0);
+
+  // --- Stockage -------------------------------------------------------------
+  const imagePath = `${a.id}/${randomUUID()}/0.jpg`;
+  const upload = await a.client.storage.from('post-media').upload(imagePath, jpeg(), { contentType: 'image/jpeg' });
+  check('envoi d’une photo dans son espace', !upload.error, upload.error?.message);
+  const forged = await c.client.storage.from('post-media').upload(`${a.id}/${randomUUID()}/x.jpg`, jpeg(), { contentType: 'image/jpeg' });
+  check('envoi refusé dans l’espace d’un autre utilisateur', !!forged.error);
+  const publicUrl = a.client.storage.from('post-media').getPublicUrl(imagePath).data.publicUrl;
+  const anonymous = await fetch(publicUrl);
+  check('fichier privé inaccessible par son adresse publique', anonymous.status >= 400, `HTTP ${anonymous.status}`);
+
+  // --- Coaching vidéo -------------------------------------------------------
+  const coachProfile = await a.client.from('coach_profiles').insert({ user_id: a.id, specialties: ['strength'] });
+  check('création d’un profil coach', !coachProfile.error, coachProfile.error?.message);
+  const relationship = await b.client.rpc('request_coaching', { p_coach_id: a.id, p_message: 'Vérification' });
+  const accepted = await a.client.rpc('respond_coaching_request', { p_relationship_id: relationship.data, p_accept: true });
+  check('demande de coaching acceptée', !relationship.error && !accepted.error, relationship.error?.message ?? accepted.error?.message);
+  const submissionId = randomUUID();
+  const videoPath = `${b.id}/${submissionId}/video.mp4`;
+  const video = await b.client.storage.from('coach-videos').upload(videoPath, mp4(), { contentType: 'video/mp4' });
+  const media = await b.client.rpc('register_media', { p_bucket: 'coach-videos', p_object_path: videoPath, p_kind: 'video', p_duration_ms: 8000 });
+  const submission = await b.client.rpc('create_video_submission', {
+    p_id: submissionId,
+    p_relationship_id: relationship.data,
+    p_media_id: media.data,
+    p_title: 'Vérification',
+    p_note: null,
+  });
+  check('envoi d’une vidéo privée au coach', !video.error && !media.error && !submission.error, video.error?.message ?? media.error?.message ?? submission.error?.message);
+  const coachUrl = await a.client.storage.from('coach-videos').createSignedUrl(videoPath, 60);
+  const coachFetch = coachUrl.data ? await fetch(coachUrl.data.signedUrl) : null;
+  check('le coach peut regarder la vidéo (lien temporaire)', coachFetch?.status === 200, coachUrl.error?.message ?? `HTTP ${coachFetch?.status}`);
+  const strangerUrl = await c.client.storage.from('coach-videos').createSignedUrl(videoPath, 60);
+  check('un inconnu ne peut pas obtenir la vidéo', !!strangerUrl.error);
+}
+
+async function cleanup() {
+  for (const user of users) {
+    const response = await fetch(`${url}/functions/v1/delete-account`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: `Bearer ${user.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm: 'DELETE' }),
+    });
+    check(`suppression du compte temporaire ${user.tag} et de ses fichiers`, response.ok, response.ok ? '' : `HTTP ${response.status} ${await response.text()}`);
+    const retry = await createClient(url, key, options).auth.signInWithPassword({ email: user.email, password: user.password });
+    check(`le compte ${user.tag} n’existe plus`, !!retry.error);
+  }
+}
+
+try {
+  await main();
+} catch (error) {
+  failures += 1;
+  console.log(`✗ arrêt inattendu — ${error.message}`);
+} finally {
+  await cleanup();
+  console.log(failures === 0 ? '\nTout est conforme.' : `\n${failures} vérification(s) en échec.`);
+  process.exit(failures === 0 ? 0 : 1);
+}

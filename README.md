@@ -47,7 +47,7 @@ npx supabase start          # base, auth, stockage, temps réel (Docker)
 npx supabase status         # affiche l'URL de l'API et la clé « Publishable »
 ```
 
-Les 9 migrations (schéma, RLS, fonctions, bibliothèque d'exercices, badges) sont appliquées automatiquement.
+Les 10 migrations (schéma, RLS, fonctions, bibliothèque d'exercices, badges, privilèges explicites de l'API) sont appliquées automatiquement.
 
 ### 3. Configurer l'application
 
@@ -105,6 +105,7 @@ npm run export:check        # compile les bundles iOS et Android
 | `npm run db:reference-data` | Régénérer la migration des exercices et badges depuis `supabase/data/` |
 | `npm run db:seed-dev` | Données de démonstration locales |
 | `node scripts/generate-icons.cjs` | Régénérer icônes et écran de démarrage depuis le logo vectoriel |
+| `LIFTR_SMOKE_URL=… LIFTR_SMOKE_KEY=… node scripts/smoke-remote.mjs` | Vérifier de bout en bout un projet Supabase **déployé** (comptes temporaires supprimés à la fin) |
 
 ## Structure
 

@@ -16,7 +16,8 @@
   3. `.env` : copier `.env.example`, renseigner la clé publishable affichée par `npx supabase status`.
   4. `npm test` (60 tests unitaires/composants), `npm run test:integration` (74 tests), `npx tsc --noEmit`, `npx eslint .`, `npm run export:check` (bundles iOS + Android).
   5. Web (captures) : `EXPO_OFFLINE=1 npx expo start --web` ; données de démo : `npm run db:seed-dev` (connexion `demo@liftr.local` / `Demo-liftr-2026!`).
-- **État** : les 7 phases sont livrées (voir §6). Les étapes restantes dépendent de comptes à créer par le porteur du projet (Supabase hébergé, EAS, Apple, Google) : voir `docs/`.
+- **État** : les 7 phases sont livrées (voir §6). **Back-end hébergé déployé et vérifié** : projet Supabase « LIFTR » (réf. `vhvddeccwpljpsympdrq`, région eu-west-1) — 10 migrations, fonctions `delete-account` et `push-dispatch`, secrets push (fonction + Vault), auth (`liftr://`, confirmation e-mail désactivée pour la phase de test). Vérification : `scripts/smoke-remote.mjs` (28/28). Le jeton Supabase de l'utilisateur (7 jours) est un « network secret » de l'environnement cloud, injecté par le proxy pour `api.supabase.com`.
+- **Prochaine étape** : installer l'app sur les téléphones de test (Android : APK via EAS ; iPhone : Expo Go via un ordinateur ou compte Apple Developer).
 
 ## 1. Vision produit
 
@@ -199,6 +200,9 @@ onboarding    pseudo/nom, unités, confidentialité
 | D16 | Upload TUS : un 409 à la création = fichier déjà présent, considéré comme envoyé | Rejouer une publication interrompue ne boucle jamais (vérifié contre le vrai stockage) |
 | D17 | Numéros de build gérés par EAS (`appVersionSource: remote`) | Pas d'oubli d'incrément ; seule `version` est modifiée à la main |
 | D18 | Permissions Android minimales : localisation, superposition d'écran et écriture du stockage bloquées | Moins de permissions = validation Google Play plus simple et meilleure confiance |
+| D19 | Privilèges de l'API accordés explicitement par migration (générés depuis la base de référence) | Les nouveaux projets Supabase n'exposent plus rien par défaut ; schéma identique partout |
+| D20 | Déploiement sans mot de passe de base : migrations via l'API Management (`database/query`, enregistrées dans `supabase_migrations`), fonctions via `supabase functions deploy --use-api` | Fonctionne depuis un environnement sans accès Postgres direct ; jeton à durée limitée |
+| D21 | Confirmation e-mail désactivée pendant les tests | Sans SMTP, Supabase n'envoie des e-mails qu'à l'équipe ; à réactiver avec un SMTP avant le lancement |
 
 ---
 
@@ -207,7 +211,7 @@ onboarding    pseudo/nom, unités, confidentialité
 | Phase | Contenu | Statut |
 |---|---|---|
 | 1 | Analyse, architecture, stack locale de test | ✅ |
-| 1b | Schéma SQL (9 migrations), RLS, RPC, Edge Functions | ✅ |
+| 1b | Schéma SQL (10 migrations), RLS, RPC, Edge Functions | ✅ |
 | 2 | Fondations : design system, logo, i18n FR/EN, auth complète, onboarding, navigation, profil, réglages (compte, préférences, confidentialité, notifications, données RGPD) | ✅ |
 | 3 | Suivi sportif : séance en cours hors-ligne, sélecteur, fin de séance + file de synchro, détail, historique filtré, fiche exercice (schéma musculaire, graphiques, records), statistiques, routines, programmes | ✅ |
 | 4 | Social : fil, publications (séance, photo, vidéo, texte), likes, commentaires et réponses, enregistrements, Explorer, recherche, profils publics, comptes privés, comparaison consentie, centre d'activité | ✅ |

@@ -531,6 +531,8 @@ export const en: TranslationShape = {
     blocked: 'User blocked',
     edited: 'edited',
     seeWorkout: 'See workout',
+    openPhoto: 'View photo full size',
+    playVideo: 'Play video',
     composerTitle: 'New post',
     composerPlaceholder: 'Share progress, a tip, how you feel…',
     addPhotos: 'Photos',

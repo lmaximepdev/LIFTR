@@ -3,7 +3,8 @@ import { router } from 'expo-router';
 import { ChevronDown, Dumbbell, Plus } from 'lucide-react-native';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, IconButton, Text, confirm, toast } from '@/components/ui';
@@ -98,8 +99,10 @@ export default function ActiveWorkoutScreen() {
         <Button title={t('workout.finish')} size="sm" onPress={() => void finish()} />
       </View>
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
+      <KeyboardAwareScrollView
+          // Les champs charge/répétitions restent visibles au-dessus du clavier.
+          bottomOffset={rest ? 140 : 32}
+          style={styles.flex}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           contentContainerStyle={[styles.content, { paddingBottom: rest ? 240 : 48 }]}
@@ -139,8 +142,7 @@ export default function ActiveWorkoutScreen() {
 
           <Button title={t('workout.addExercises')} icon={Plus} size="lg" fullWidth onPress={() => router.push('/exercises/picker?mode=add')} />
           <Button title={t('workout.discard')} variant="danger" fullWidth onPress={() => void discard()} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
       <RestTimerBar />
     </SafeAreaView>
   );

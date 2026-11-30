@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button, Screen, Text, TextField } from '@/components/ui';
 import { requestPasswordReset } from '@/features/auth/api';
@@ -30,7 +30,7 @@ export default function ForgotPasswordScreen() {
   });
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={styles.flex}>
       <Screen scroll contentStyle={styles.content}>
         <Text variant="title1">{t('auth.forgotTitle')}</Text>
         <Text variant="body" color="textSecondary">
@@ -66,7 +66,7 @@ export default function ForgotPasswordScreen() {
           <Button title={t('auth.sendResetLink')} size="lg" fullWidth loading={formState.isSubmitting} onPress={() => void onSubmit()} />
         </View>
       </Screen>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

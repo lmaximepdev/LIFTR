@@ -4,7 +4,7 @@ import { CircleCheck, CircleX, MailCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Button, Checkbox, EmptyState, Screen, Text, TextField } from '@/components/ui';
 import { LEGAL } from '@/constants/legal';
@@ -71,7 +71,7 @@ export default function SignUpScreen() {
   const fieldError = (message?: string) => (message ? t(message) : undefined);
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={styles.flex}>
       <Screen scroll contentStyle={styles.content}>
         <Text variant="display">{t('auth.signUp')}</Text>
         <View style={styles.form}>
@@ -192,7 +192,7 @@ export default function SignUpScreen() {
           <Button title={t('auth.signIn')} variant="ghost" size="sm" onPress={() => router.replace('/sign-in')} />
         </View>
       </Screen>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

@@ -529,6 +529,8 @@ export const fr = {
     blocked: 'Utilisateur bloqué',
     edited: 'modifié',
     seeWorkout: 'Voir la séance',
+    openPhoto: 'Voir la photo en grand',
+    playVideo: 'Lire la vidéo',
     composerTitle: 'Nouvelle publication',
     composerPlaceholder: 'Partage une progression, une astuce, un ressenti…',
     addPhotos: 'Photos',

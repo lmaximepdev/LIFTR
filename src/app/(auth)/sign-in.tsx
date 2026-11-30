@@ -3,7 +3,7 @@ import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button, Screen, Text, TextField } from '@/components/ui';
 import { signIn } from '@/features/auth/api';
@@ -29,7 +29,7 @@ export default function SignInScreen() {
   });
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={styles.flex}>
       <Screen scroll contentStyle={styles.content}>
         <Text variant="display">{t('auth.signIn')}</Text>
         <View style={styles.form}>
@@ -88,7 +88,7 @@ export default function SignInScreen() {
           <Button title={t('auth.signUp')} variant="ghost" size="sm" onPress={() => router.replace('/sign-up')} />
         </View>
       </Screen>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

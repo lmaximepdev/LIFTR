@@ -1,7 +1,6 @@
-import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
-import { Ban, Bookmark, Dumbbell, Ellipsis, Flag, Heart, Lock, MessageCircle, Play, Share2, Timer, Trash2, Trophy, Users } from 'lucide-react-native';
+import { Ban, Bookmark, Dumbbell, Ellipsis, Flag, Heart, Lock, MessageCircle, Share2, Timer, Trash2, Trophy, Users } from 'lucide-react-native';
 import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
@@ -14,11 +13,11 @@ import { formatDurationShort, formatVolume, formatWeight } from '@/features/trai
 import { useLanguage } from '@/features/training/hooks';
 import { relativeTime } from '@/lib/dates';
 import { errorKey } from '@/lib/errors';
-import type { MediaRef } from '@/services/media/types';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import type { FeedPost } from '../api';
-import { useBlockMutation, useDeletePost, useMediaUrls, useToggleLike, useToggleSave } from '../hooks';
+import { useBlockMutation, useDeletePost, useToggleLike, useToggleSave } from '../hooks';
+import { PostMedia } from './PostMedia';
 import { ReportSheet } from './ReportSheet';
 
 interface PostCardProps {
@@ -43,16 +42,7 @@ export const PostCard = memo(function PostCard({ post, detail }: PostCardProps) 
   const author = post.author;
 
   const media = useMemo(() => [...post.media].sort((a, b) => a.position - b.position).filter((m) => m.asset), [post.media]);
-  const refs = useMemo<MediaRef[]>(
-    () =>
-      media.flatMap((m) => {
-        const a = m.asset!;
-        const path = a.kind === 'video' ? a.thumbnail_path : a.object_path;
-        return path ? [{ provider: a.provider, bucket: a.bucket, path }] : [];
-      }),
-    [media],
-  );
-  const urls = useMediaUrls(refs);
+  const assets = useMemo(() => media.map((m) => m.asset!), [media]);
 
   const open = () => router.push(`/post/${post.id}`);
   const openProfile = () => author && router.push(`/user/${author.username}`);
@@ -176,38 +166,7 @@ export const PostCard = memo(function PostCard({ post, detail }: PostCardProps) 
           </View>
         ) : null}
 
-        {media.length > 0 ? (
-          <View style={[styles.mediaGrid, { borderRadius: radius.md }]}>
-            {media.slice(0, 4).map((m, index) => {
-              const uri = urls.data?.[index] ?? null;
-              const asset = m.asset!;
-              const single = media.length === 1;
-              const ratio = single && asset.width && asset.height ? Math.min(Math.max(asset.width / asset.height, 0.8), 1.8) : 1;
-              return (
-                <View
-                  key={asset.id}
-                  style={[styles.mediaItem, { width: single ? '100%' : '49.4%', aspectRatio: ratio, backgroundColor: colors.skeleton }]}
-                >
-                  {uri ? (
-                    <Image
-                      // Clé de cache stable : l'URL signée change, le fichier non.
-                      source={{ uri, cacheKey: `${asset.bucket}/${asset.object_path}` }}
-                      style={StyleSheet.absoluteFill}
-                      contentFit="cover"
-                      transition={200}
-                      accessibilityLabel={t(`post.types.${post.type}`)}
-                    />
-                  ) : null}
-                  {asset.kind === 'video' ? (
-                    <View style={[styles.play, { backgroundColor: colors.overlay }]}>
-                      <Play size={22} color="#FFFFFF" fill="#FFFFFF" />
-                    </View>
-                  ) : null}
-                </View>
-              );
-            })}
-          </View>
-        ) : null}
+        {assets.length > 0 ? <PostMedia assets={assets} /> : null}
       </Pressable>
 
       <View style={[styles.actions, { borderTopColor: colors.border }]}>
@@ -262,9 +221,6 @@ const styles = StyleSheet.create({
   workoutStats: { flexDirection: 'row', gap: 14, alignItems: 'center' },
   stat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   exerciseRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  mediaGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, overflow: 'hidden' },
-  mediaItem: { overflow: 'hidden', justifyContent: 'center', alignItems: 'center' },
-  play: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 2, borderTopWidth: StyleSheet.hairlineWidth },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 10, minWidth: 64 },
 });

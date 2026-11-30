@@ -1,9 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Send, Trash2, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar, ErrorState, IconButton, LoadingView, Text, confirm, toast } from '@/components/ui';
@@ -19,6 +21,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { layout } from '@/theme/tokens';
 
 export default function PostDetailScreen() {
+  const headerHeight = useHeaderHeight();
   const { t } = useTranslation();
   const { colors, radius, typography } = useTheme();
   const { user } = useAuth();
@@ -72,7 +75,7 @@ export default function PostDetailScreen() {
   return (
     <SafeAreaView edges={['bottom']} style={[styles.flex, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ title: t('comments.title') }} />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={headerHeight}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <PostCard post={post.data} detail />
           <Text variant="title3">{t('comments.title')}</Text>

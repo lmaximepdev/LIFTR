@@ -1,11 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEvent } from 'expo';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import { ChevronLeft, ChevronRight, Lock, Pause, Play, Rewind, FastForward, Send, Trash2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View, type LayoutChangeEvent } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar, Button, Card, Chip, ErrorState, IconButton, LoadingView, Pill, Text, TextField, confirm, toast } from '@/components/ui';
@@ -59,6 +61,7 @@ export default function VideoReviewScreen() {
 }
 
 function ReviewBody({ submissionId, url, isCoach }: { submissionId: string; url: string; isCoach: boolean }) {
+  const headerHeight = useHeaderHeight();
   const { t, i18n } = useTranslation();
   const { colors, radius, typography } = useTheme();
   const { user } = useAuth();
@@ -127,7 +130,7 @@ function ReviewBody({ submissionId, url, isCoach }: { submissionId: string; url:
   const aspect = submission.media?.width && submission.media?.height ? submission.media.width / submission.media.height : 9 / 16;
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+    <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={headerHeight}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={[styles.videoWrap, { borderRadius: radius.lg }]}>
           <VideoView player={player} style={[styles.video, { aspectRatio: Math.max(aspect, 0.5) }]} contentFit="contain" nativeControls={false} />

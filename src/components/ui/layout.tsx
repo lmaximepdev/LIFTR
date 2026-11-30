@@ -2,7 +2,6 @@
 import type { ReactNode } from 'react';
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
   type PressableProps,
@@ -11,6 +10,7 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme/ThemeProvider';
@@ -33,13 +33,16 @@ export function Screen({ children, scroll, edges = ['top', 'bottom'], padded = t
   return (
     <SafeAreaView edges={edges} style={[styles.flex, { backgroundColor: colors.background }]}>
       {scroll ? (
-        <ScrollView
+        // Le champ en cours de saisie reste toujours visible au-dessus du clavier
+        // (indispensable sur Android, où l'app s'affiche bord à bord).
+        <KeyboardAwareScrollView
+          bottomOffset={24}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[styles.scrollContent, ...inner]}
           {...scrollProps}
         >
           {children}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       ) : (
         <View style={[styles.flex, ...inner]}>{children}</View>
       )}

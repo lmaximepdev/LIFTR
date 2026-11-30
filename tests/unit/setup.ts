@@ -6,3 +6,6 @@ jest.mock('expo-crypto', () => {
   let counter = 0;
   return { randomUUID: () => `00000000-0000-4000-8000-${String((counter += 1)).padStart(12, '0')}` };
 });
+// Module natif de gestion du clavier : mock officiel fourni par la bibliothèque.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- fabrique jest.mock
+jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'));

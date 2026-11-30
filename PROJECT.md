@@ -239,8 +239,10 @@ onboarding    pseudo/nom, unités, confidentialité
 | # | Retour | Statut |
 |---|---|---|
 | 1 | Pouvoir publier directement depuis l'onglet « Publications » de son profil, même sans publication | ✅ Bouton « Nouvelle publication » sur son propre profil ; onglet « Séances » vide → « Démarrer une séance libre » |
+| 2 | Photo de publication coupée, impossible de la voir en entier (et espace vide sous l'image) | ✅ Mise en page des médias à dimensions explicites (plus de flexWrap + aspectRatio), proportions réelles de l'image chargée, recadrage limité au-delà du 3:4 ; toucher = visionneuse plein écran (photos entières, vidéos des publications enfin lisibles) ; 5 tests unitaires |
+| 3 | En écrivant la bio (profil), le texte saisi est caché par le clavier | ✅ `react-native-keyboard-controller` : champs toujours visibles au-dessus du clavier (Screen, séance en cours, commentaires, vidéo coach, connexion) ; nécessaire car Android affiche l'app bord à bord |
 
-Livraison des corrections : mises à jour à distance (EAS Update, canal `preview`) à partir du build 2 ; l'app applique la nouvelle version au démarrage.
+Livraison des corrections : build 3 (nouveau module natif clavier), puis mises à jour à distance (EAS Update, canal `preview`, `npx eas-cli update --channel preview --environment preview --platform android`) ; l'app applique la nouvelle version au démarrage. Le build 2 a été annulé (remplacé par le 3).
 
 ## 7. Problèmes connus / limites
 

@@ -11,7 +11,7 @@ import { env } from '@/lib/env';
 import { supabase } from '@/services/supabase/client';
 
 import { createChunkReader, readAllBytes } from './local-file';
-import { tusUpload, type ResumeStore } from './tus-upload';
+import { TusError, tusUpload, type ResumeStore } from './tus-upload';
 import type { MediaRef, MediaStorageProvider, SignedAccess, UploadRequest } from './types';
 
 const resumeStore: ResumeStore = {
@@ -29,18 +29,25 @@ export class SupabaseStorageProvider implements MediaStorageProvider {
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (!token) throw new Error('not_authenticated');
-      await tusUpload({
-        endpoint: `${env.supabaseUrl}/storage/v1/upload/resumable`,
-        headers: { authorization: `Bearer ${token}`, apikey: env.supabaseKey, 'x-upsert': 'false' },
-        bucket,
-        objectName: path,
-        contentType: file.mimeType,
-        reader,
-        resumeKey,
-        resumeStore,
-        onProgress,
-        signal,
-      });
+      try {
+        await tusUpload({
+          endpoint: `${env.supabaseUrl}/storage/v1/upload/resumable`,
+          headers: { authorization: `Bearer ${token}`, apikey: env.supabaseKey, 'x-upsert': 'false' },
+          bucket,
+          objectName: path,
+          contentType: file.mimeType,
+          reader,
+          resumeKey,
+          resumeStore,
+          onProgress,
+          signal,
+        });
+      } catch (error) {
+        // 409 à la création : l'objet existe déjà (envoi terminé lors d'un essai
+        // précédent, puis publication interrompue). Rejouer ne doit pas bloquer.
+        if (!(error instanceof TusError && error.status === 409)) throw error;
+        onProgress?.({ bytesSent: reader.size, totalBytes: reader.size });
+      }
     } else {
       const body = await readAllBytes(file.uri);
       onProgress?.({ bytesSent: 0, totalBytes: body.byteLength });

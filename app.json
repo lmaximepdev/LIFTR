@@ -83,7 +83,10 @@
       "reactCompiler": true
     },
     "extra": {
-      "eas": {}
-    }
+      "eas": {
+        "projectId": "bf12bfbe-77b6-46e0-b3a0-d2c109a06e8b"
+      }
+    },
+    "owner": "lmaximepdev"
   }
 }

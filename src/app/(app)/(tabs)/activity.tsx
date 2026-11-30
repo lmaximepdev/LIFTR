@@ -1,9 +1,195 @@
-import { Screen, Text } from '@/components/ui';
+import { FlashList } from '@shopify/flash-list';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { Award, Bell, CheckCheck, Dumbbell, Flag, GraduationCap, Heart, MessageCircle, Trophy, UserPlus, Video } from 'lucide-react-native';
+import { useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-export default function Tab() {
+import { Avatar, Button, Card, EmptyState, ErrorState, IconButton, LoadingView, Text, toast } from '@/components/ui';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { useMarkNotificationsRead, useNotifications } from '@/features/notifications/hooks';
+import { notificationTarget } from '@/features/notifications/targets';
+import { fetchFollowRequests, respondFollowRequest } from '@/features/social/api';
+import { UserRow } from '@/features/social/components/UserRow';
+import { relativeTime } from '@/lib/dates';
+import { errorKey } from '@/lib/errors';
+import { queryKeys } from '@/lib/query-client';
+import { useTheme } from '@/theme/ThemeProvider';
+
+const ICONS = {
+  follow: UserPlus,
+  follow_request: UserPlus,
+  follow_accepted: UserPlus,
+  like: Heart,
+  comment: MessageCircle,
+  comment_reply: MessageCircle,
+  coach_request: GraduationCap,
+  coach_invite: GraduationCap,
+  coach_accepted: GraduationCap,
+  program_assigned: Dumbbell,
+  program_updated: Dumbbell,
+  video_submitted: Video,
+  video_feedback: Video,
+  video_reviewed: Video,
+  challenge_invite: Flag,
+  challenge_started: Flag,
+  challenge_completed: Flag,
+  friend_record: Trophy,
+  achievement_unlocked: Award,
+  system: Bell,
+} as const;
+
+interface NotificationRow {
+  id: string;
+  type: keyof typeof ICONS;
+  entity_type: string | null;
+  entity_id: string | null;
+  data: Record<string, unknown>;
+  read_at: string | null;
+  created_at: string;
+  actor: { id: string; username: string; display_name: string; avatar_path: string | null } | null;
+}
+
+export default function ActivityScreen() {
+  const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const notifications = useNotifications();
+  const markRead = useMarkNotificationsRead();
+  const requests = useQuery({ queryKey: ['follow-requests'], enabled: !!user, queryFn: () => fetchFollowRequests(user!.id) });
+  const rows = useMemo(() => (notifications.data?.pages.flat() ?? []) as unknown as NotificationRow[], [notifications.data]);
+  const unread = rows.filter((r) => !r.read_at).length;
+
+  // Mise à jour du badge quand on consulte l'onglet.
+  useEffect(() => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.unreadCount });
+  }, [rows.length, queryClient]);
+
+  const text = (n: NotificationRow) => {
+    const d = n.data ?? {};
+    return t(`activity.types.${n.type}`, {
+      name: n.actor?.display_name ?? 'LIFTR',
+      preview: String(d.preview ?? ''),
+      program: String(d.program_name ?? ''),
+      title: String(d.title ?? ''),
+      count: Number(d.count ?? 1),
+      exercise: String(d.exercise_name ?? ''),
+      message: String(d.message ?? ''),
+    });
+  };
+
+  const open = (n: NotificationRow) => {
+    if (!n.read_at) markRead.mutate([n.id]);
+    const target = notificationTarget(n);
+    if (target) router.push(target as never);
+  };
+
+  const respond = async (followerId: string, accept: boolean) => {
+    try {
+      await respondFollowRequest(followerId, accept);
+      await Promise.all([requests.refetch(), notifications.refetch()]);
+    } catch (error) {
+      toast.error(t(errorKey(error)));
+    }
+  };
+
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.titleRow}>
+        <Text variant="title1" accessibilityRole="header">
+          {t('activity.title')}
+        </Text>
+        {unread > 0 ? <IconButton icon={CheckCheck} accessibilityLabel={t('activity.markAllRead')} onPress={() => markRead.mutate(undefined)} /> : null}
+      </View>
+      {(requests.data ?? []).length > 0 ? (
+        <Card padded={false} style={styles.requests}>
+          <Text variant="title3" style={styles.requestsTitle}>
+            {t('follow.requests')}
+          </Text>
+          {(requests.data ?? []).map((r) =>
+            r.user ? (
+              <UserRow
+                key={r.user.id}
+                user={r.user}
+                right={
+                  <View style={styles.requestActions}>
+                    <Button title={t('follow.accept')} size="sm" onPress={() => void respond(r.user!.id, true)} />
+                    <Button title={t('follow.decline')} size="sm" variant="secondary" onPress={() => void respond(r.user!.id, false)} />
+                  </View>
+                }
+              />
+            ) : null,
+          )}
+        </Card>
+      ) : null}
+    </View>
+  );
+
   return (
-    <Screen>
-      <Text variant="title1">activity</Text>
-    </Screen>
+    <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.background }]}>
+      {notifications.isLoading ? (
+        <LoadingView />
+      ) : notifications.error ? (
+        <ErrorState error={notifications.error} onRetry={() => void notifications.refetch()} />
+      ) : (
+        <FlashList
+          data={rows.filter((r) => r.type !== 'follow_request')}
+          keyExtractor={(n) => n.id}
+          ListHeaderComponent={header}
+          ListEmptyComponent={<EmptyState icon={Bell} title={t('activity.empty')} />}
+          onEndReached={() => notifications.hasNextPage && !notifications.isFetchingNextPage && void notifications.fetchNextPage()}
+          refreshControl={<RefreshControl refreshing={notifications.isRefetching} onRefresh={() => void notifications.refetch()} tintColor={colors.textSecondary} />}
+          renderItem={({ item }) => {
+            const Icon = ICONS[item.type] ?? Bell;
+            return (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={text(item)}
+                onPress={() => open(item)}
+                style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.surfacePressed : item.read_at ? 'transparent' : colors.accentMuted }]}
+              >
+                <View>
+                  {item.actor ? (
+                    <Avatar path={item.actor.avatar_path} name={item.actor.display_name} size={44} />
+                  ) : (
+                    <View style={[styles.systemIcon, { backgroundColor: colors.surfaceElevated }]}>
+                      <Icon size={20} color={colors.accentText} />
+                    </View>
+                  )}
+                  {item.actor ? (
+                    <View style={[styles.typeIcon, { backgroundColor: colors.surfaceElevated, borderColor: colors.background }]}>
+                      <Icon size={12} color={item.type === 'like' ? colors.danger : colors.accentText} />
+                    </View>
+                  ) : null}
+                </View>
+                <View style={styles.flex}>
+                  <Text variant="subhead" numberOfLines={3}>
+                    {text(item)}
+                  </Text>
+                  <Text variant="caption" color="textTertiary">
+                    {relativeTime(item.created_at, i18n.language)}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          }}
+        />
+      )}
+    </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  header: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8, gap: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  requests: { paddingVertical: 6 },
+  requestsTitle: { paddingHorizontal: 16, paddingVertical: 6 },
+  requestActions: { flexDirection: 'row', gap: 6 },
+  row: { flexDirection: 'row', gap: 12, alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
+  systemIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  typeIcon: { position: 'absolute', right: -4, bottom: -4, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+});

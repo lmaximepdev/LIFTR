@@ -1,9 +1,16 @@
-import { Screen, Text } from '@/components/ui';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-export default function Tab() {
+import { LoadingView } from '@/components/ui';
+import { useMyProfile } from '@/features/auth/AuthProvider';
+import { ProfileView } from '@/features/social/components/ProfileView';
+import { useTheme } from '@/theme/ThemeProvider';
+
+export default function MyProfileScreen() {
+  const { colors } = useTheme();
+  const me = useMyProfile();
   return (
-    <Screen>
-      <Text variant="title1">profile</Text>
-    </Screen>
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
+      {me.data ? <ProfileView username={me.data.username} /> : <LoadingView />}
+    </SafeAreaView>
   );
 }

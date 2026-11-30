@@ -70,11 +70,20 @@
   },
   "scripts": {
     "start": "expo start",
-    "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "typecheck": "tsc --noEmit",
+    "test": "jest",
+    "test:integration": "jest -c jest.integration.config.js",
+    "test:all": "npm run typecheck && npm test && npm run test:integration",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:types": "supabase gen types typescript --local --schema public > src/types/database.ts",
+    "db:reference-data": "node scripts/generate-reference-data.mjs",
+    "export:check": "expo export --platform ios --platform android --output-dir dist-check"
   },
   "private": true
 }

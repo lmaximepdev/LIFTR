@@ -53,3 +53,4 @@ supabase/functions/.env
 # Test artifacts
 coverage/
 *.bundle
+supabase/functions/.local/

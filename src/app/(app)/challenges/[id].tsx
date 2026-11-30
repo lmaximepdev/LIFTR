@@ -15,6 +15,7 @@ import { dateLocale } from '@/lib/dates';
 import { errorKey } from '@/lib/errors';
 import { queryKeys } from '@/lib/query-client';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useMountTime } from '@/hooks/useNow';
 
 export default function ChallengeDetailScreen() {
   const { t, i18n } = useTranslation();
@@ -22,6 +23,7 @@ export default function ChallengeDetailScreen() {
   const lang = useLanguage();
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const now = useMountTime();
   const { id } = useLocalSearchParams<{ id: string }>();
   const challenge = useQuery({ queryKey: queryKeys.challenge(id), enabled: !!user, queryFn: () => fetchChallenge(id, user!.id) });
   const board = useQuery({ queryKey: ['challenge-board', id], queryFn: () => fetchChallengeLeaderboard(id) });
@@ -32,7 +34,7 @@ export default function ChallengeDetailScreen() {
   const { title, description } = localizedChallenge(c, lang);
   const mine = c.my?.[0];
   const joined = mine?.status === 'joined';
-  const ended = Date.parse(c.ends_at) <= Date.now();
+  const ended = Date.parse(c.ends_at) <= now;
   const progress = Math.min(1, Number(mine?.progress ?? 0) / Number(c.target_value));
   const fmtDate = (iso: string) => format(new Date(iso), 'PPP', { locale: dateLocale(i18n.language) });
 

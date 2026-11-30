@@ -54,3 +54,6 @@ supabase/functions/.env
 coverage/
 *.bundle
 supabase/functions/.local/
+
+# Vérification de compilation iOS/Android (npm run export:check)
+dist-check/

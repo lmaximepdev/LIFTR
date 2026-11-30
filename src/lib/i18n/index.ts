@@ -20,6 +20,7 @@ export function resolveLanguage(preference: LanguagePreference): AppLanguage {
 }
 
 if (!i18n.isInitialized) {
+  // eslint-disable-next-line import/no-named-as-default-member -- instance i18next par défaut (usage documenté)
   void i18n.use(initReactI18next).init({
     resources: { fr: { translation: fr }, en: { translation: en } },
     lng: deviceLanguage(),
@@ -31,6 +32,7 @@ if (!i18n.isInitialized) {
 
 export function setAppLanguage(preference: LanguagePreference) {
   const lang = resolveLanguage(preference);
+  // eslint-disable-next-line import/no-named-as-default-member -- instance i18next par défaut
   if (i18n.language !== lang) void i18n.changeLanguage(lang);
 }
 

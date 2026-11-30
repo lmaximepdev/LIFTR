@@ -5,7 +5,7 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { CircleAlert, CircleCheck, Info } from 'lucide-react-native';
 import { create } from 'zustand';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Alert, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -41,7 +41,7 @@ export function ToastHost() {
   const { message, type, id, hide } = useToastStore();
   const { colors, radius } = useTheme();
   const insets = useSafeAreaInsets();
-  const opacity = useRef(new Animated.Value(0)).current;
+  const [opacity] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (!message) return;

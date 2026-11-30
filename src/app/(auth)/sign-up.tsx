@@ -1,48 +1,30 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { CircleCheck, CircleX, MailCheck } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
 import { Button, Checkbox, EmptyState, Screen, Text, TextField } from '@/components/ui';
 import { LEGAL } from '@/constants/legal';
-import { isUsernameAvailable, signUp } from '@/features/auth/api';
-import { signUpSchema, USERNAME_REGEX, type SignUpValues } from '@/features/auth/schemas';
-import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { signUp } from '@/features/auth/api';
+import { signUpSchema, type SignUpValues } from '@/features/auth/schemas';
+import { useUsernameAvailability } from '@/features/auth/useUsernameAvailability';
 import { errorKey } from '@/lib/errors';
 import { useTheme } from '@/theme/ThemeProvider';
-
-type Availability = 'idle' | 'checking' | 'available' | 'taken';
 
 export default function SignUpScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
-  const [availability, setAvailability] = useState<Availability>('idle');
 
-  const { control, handleSubmit, formState, watch, setError } = useForm<SignUpValues>({
+  const { control, handleSubmit, formState, setError } = useForm<SignUpValues>({
     resolver: zodResolver(signUpSchema),
     defaultValues: { email: '', password: '', username: '', displayName: '', acceptTerms: false as never, acceptPrivacy: false as never, ageConfirmed: false as never },
   });
-
-  const username = useDebouncedValue((watch('username') ?? '').trim().toLowerCase(), 400);
-  useEffect(() => {
-    let cancelled = false;
-    if (!USERNAME_REGEX.test(username)) {
-      setAvailability('idle');
-      return;
-    }
-    setAvailability('checking');
-    isUsernameAvailable(username)
-      .then((ok) => !cancelled && setAvailability(ok ? 'available' : 'taken'))
-      .catch(() => !cancelled && setAvailability('idle'));
-    return () => {
-      cancelled = true;
-    };
-  }, [username]);
+  const availability = useUsernameAvailability(useWatch({ control, name: 'username' }) ?? '');
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);

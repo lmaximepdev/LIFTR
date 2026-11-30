@@ -22,6 +22,7 @@ import { cancelRestEnd } from '@/services/notifications/local';
 import { processSyncQueue, useSyncQueue } from '@/services/sync/sync-queue';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { Database } from '@/types/database';
+import { useNow } from '@/hooks/useNow';
 
 type Visibility = Database['public']['Enums']['visibility'];
 
@@ -37,10 +38,11 @@ export default function FinishWorkoutScreen() {
   const [visibility, setVisibility] = useState<Visibility>(settings.data?.default_post_visibility ?? 'public');
   const [photos, setPhotos] = useState<ImagePicker.ImagePickerAsset[]>([]);
   const [saving, setSaving] = useState(false);
+  const now = useNow(15_000, !!workout);
 
   if (!workout || !user) return null;
   const totals = workoutTotals(workout);
-  const duration = (Date.now() - Date.parse(workout.startedAt)) / 1000;
+  const duration = (now - Date.parse(workout.startedAt)) / 1000;
 
   const pickPhotos = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({

@@ -1,7 +1,7 @@
 /** États standard : chargement, vide, erreur, squelettes. */
 import type { LucideIcon } from 'lucide-react-native';
 import { CircleAlert, CloudOff } from 'lucide-react-native';
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Animated, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -81,7 +81,7 @@ export function ErrorState({ error, onRetry, compact }: { error: unknown; onRetr
 
 export function Skeleton({ width = '100%', height = 16, radius = 8, style }: { width?: DimensionValue; height?: number; radius?: number; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
-  const opacity = useRef(new Animated.Value(0.5)).current;
+  const [opacity] = useState(() => new Animated.Value(0.5));
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([

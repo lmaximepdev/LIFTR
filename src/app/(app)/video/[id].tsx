@@ -83,7 +83,7 @@ function ReviewBody({ submissionId, url, isCoach }: { submissionId: string; url:
 
   const seek = (seconds: number, pause = true) => {
     if (pause) player.pause();
-    player.currentTime = Math.min(Math.max(0, seconds), Math.max(0, duration - 0.01));
+    seekPlayer(player, Math.min(Math.max(0, seconds), Math.max(0, duration - 0.01)));
   };
 
   const send = async () => {
@@ -297,3 +297,8 @@ const styles = StyleSheet.create({
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: { flex: 1, minHeight: 44, maxHeight: 110, paddingHorizontal: 14, paddingVertical: 10 },
 });
+
+/** expo-video règle la position par affectation (API impérative du lecteur natif). */
+function seekPlayer(player: VideoPlayer, seconds: number) {
+  player.currentTime = seconds;
+}

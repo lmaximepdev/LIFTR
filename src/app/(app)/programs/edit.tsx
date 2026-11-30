@@ -1,69 +1,74 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Plus, Trash2 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { NumericInput } from '@/components/ui/NumericInput';
-import { Button, Card, Chip, IconButton, LoadingView, Screen, Text, TextField, toast } from '@/components/ui';
+import { Button, Card, Chip, ErrorState, IconButton, LoadingView, Screen, Text, TextField, toast } from '@/components/ui';
 import { usePreferences } from '@/features/settings/preferences-store';
 import { exerciseName } from '@/features/training/api';
 import { fromDisplayWeight, toDisplayWeight } from '@/features/training/calc';
-import { useEditorStore, type DraftProgramExercise } from '@/features/training/editor-store';
+import { useEditorStore, type DraftProgramDay, type DraftProgramExercise } from '@/features/training/editor-store';
 import { useLanguage, useProgram, useSaveProgram } from '@/features/training/hooks';
-import { errorKey } from '@/lib/errors';
+import { AppError, errorKey } from '@/lib/errors';
 import { uuid } from '@/lib/uuid';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function ProgramEditorScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const program = useProgram(id);
+  if (id && !program.data) {
+    return program.isLoading ? <LoadingView /> : <ErrorState error={program.error ?? new AppError('notFound')} onRetry={() => void program.refetch()} />;
+  }
+  // L'éditeur s'initialise une seule fois avec les données chargées : un
+  // rafraîchissement en arrière-plan n'écrase jamais les modifications en cours.
+  return <ProgramEditor key={id ?? 'new'} id={id} program={program.data ?? null} />;
+}
+
+type ProgramData = NonNullable<ReturnType<typeof useProgram>['data']>;
+
+function draftDays(program: ProgramData | null, lang: string): DraftProgramDay[] {
+  if (!program) return [];
+  return [...program.program_days]
+    .sort((a, b) => a.weekday - b.weekday)
+    .map((d) => ({
+      weekday: d.weekday,
+      title: d.title,
+      notes: d.notes ?? '',
+      exercises: [...d.program_exercises]
+        .sort((a, b) => a.position - b.position)
+        .filter((pe) => pe.exercise)
+        .map((pe) => ({
+          key: uuid(),
+          exercise: { id: pe.exercise!.id, name: exerciseName(pe.exercise!, lang), trackingType: pe.exercise!.tracking_type, primaryMuscle: pe.exercise!.primary_muscle },
+          targetSets: pe.target_sets,
+          repsMin: pe.target_reps_min,
+          repsMax: pe.target_reps_max,
+          weightKg: pe.target_weight_kg,
+          restSeconds: pe.rest_seconds,
+          instructions: pe.instructions ?? '',
+        })),
+    }));
+}
+
+function ProgramEditor({ id, program }: { id?: string; program: ProgramData | null }) {
   const { t } = useTranslation();
   const { colors, radius, typography } = useTheme();
   const lang = useLanguage();
   const units = usePreferences((s) => s.units);
-  const { id } = useLocalSearchParams<{ id?: string }>();
-  const program = useProgram(id);
   const save = useSaveProgram();
   const days = useEditorStore((s) => s.programDays);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [weeks, setWeeks] = useState<number | null>(8);
-  const [loaded, setLoaded] = useState(!id);
+  const [name, setName] = useState(program?.name ?? '');
+  const [description, setDescription] = useState(program?.description ?? '');
+  const [weeks, setWeeks] = useState<number | null>(program ? program.duration_weeks : 8);
+  const [initialDays] = useState(() => draftDays(program, lang));
   const weekdayLabels = t('programs.weekdays', { returnObjects: true }) as string[];
 
-  useEffect(() => {
-    if (!id) {
-      useEditorStore.getState().setProgramDays([]);
-      return;
-    }
-    const p = program.data;
-    if (!p || loaded) return;
-    setName(p.name);
-    setDescription(p.description ?? '');
-    setWeeks(p.duration_weeks);
-    useEditorStore.getState().setProgramDays(
-      [...p.program_days]
-        .sort((a, b) => a.weekday - b.weekday)
-        .map((d) => ({
-          weekday: d.weekday,
-          title: d.title,
-          notes: d.notes ?? '',
-          exercises: [...d.program_exercises]
-            .sort((a, b) => a.position - b.position)
-            .filter((pe) => pe.exercise)
-            .map((pe) => ({
-              key: uuid(),
-              exercise: { id: pe.exercise!.id, name: exerciseName(pe.exercise!, lang), trackingType: pe.exercise!.tracking_type, primaryMuscle: pe.exercise!.primary_muscle },
-              targetSets: pe.target_sets,
-              repsMin: pe.target_reps_min,
-              repsMax: pe.target_reps_max,
-              weightKg: pe.target_weight_kg,
-              restSeconds: pe.rest_seconds,
-              instructions: pe.instructions ?? '',
-            })),
-        })),
-    );
-    setLoaded(true);
-  }, [id, program.data, loaded, lang]);
+  // Le brouillon partagé avec le sélecteur d'exercices est initialisé avant l'affichage.
+  useLayoutEffect(() => {
+    useEditorStore.getState().setProgramDays(initialDays);
+  }, [initialDays]);
 
   const toggleDay = (weekday: number) => {
     const store = useEditorStore.getState();
@@ -91,8 +96,8 @@ export default function ProgramEditorScreen() {
         name,
         description,
         duration_weeks: weeks,
-        status: program.data?.status ?? 'active',
-        start_date: program.data?.start_date ?? new Date().toISOString().slice(0, 10),
+        status: program?.status ?? 'active',
+        start_date: program?.start_date ?? new Date().toISOString().slice(0, 10),
         days: days.map((d) => ({
           weekday: d.weekday,
           title: d.title,
@@ -114,8 +119,6 @@ export default function ProgramEditorScreen() {
       toast.error(t(errorKey(error)));
     }
   };
-
-  if (id && program.isLoading) return <LoadingView />;
 
   return (
     <Screen scroll edges={['bottom']} contentStyle={styles.content}>
@@ -161,7 +164,7 @@ export default function ProgramEditorScreen() {
                 <Field label={t('workout.sets')}>
                   <NumericInput value={exercise.targetSets} onChange={(v) => updateExercise(day.weekday, exercise.key, { targetSets: Math.min(20, Math.max(1, v ?? 1)) })} accessibilityLabel={t('workout.sets')} maxLength={2} />
                 </Field>
-                <Field label={`${t('programs.targetReps')} min`}>
+                <Field label={`${t('workout.reps')} min`}>
                   <NumericInput value={exercise.repsMin} onChange={(v) => updateExercise(day.weekday, exercise.key, { repsMin: v })} accessibilityLabel={`${t('programs.targetReps')} min`} maxLength={3} />
                 </Field>
                 <Field label="max">

@@ -15,6 +15,7 @@ import { usePrograms, useWorkoutHistory } from '@/features/training/hooks';
 import type { MuscleGroup } from '@/features/training/types';
 import { usePendingWorkouts } from '@/services/sync/sync-queue';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useMountTime } from '@/hooks/useNow';
 
 type Period = 'all' | '30' | '90' | '365';
 
@@ -27,13 +28,14 @@ export default function HistoryScreen() {
   const [programId, setProgramId] = useState<string | null>(null);
   const programs = usePrograms();
 
+  const openedAt = useMountTime();
   const filters = useMemo<HistoryFilters>(
     () => ({
-      since: period === 'all' ? null : new Date(Date.now() - Number(period) * 86400000).toISOString(),
+      since: period === 'all' ? null : new Date(openedAt - Number(period) * 86400000).toISOString(),
       muscle,
       programId,
     }),
-    [period, muscle, programId],
+    [period, muscle, programId, openedAt],
   );
   const history = useWorkoutHistory(filters);
   const pending = usePendingWorkouts(user?.id);

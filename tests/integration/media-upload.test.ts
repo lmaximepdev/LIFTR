@@ -139,7 +139,7 @@ describe('upload reprenable (TUS) sur Supabase Storage', () => {
       reader,
     });
     await expect(attempt).rejects.toBeInstanceOf(TusError);
-    const error = await attempt.catch((e: TusError) => e);
+    const error = (await attempt.catch((e: unknown) => e)) as TusError;
     expect(error.status).toBeGreaterThanOrEqual(400);
     expect(error.status).toBeLessThan(500);
   });

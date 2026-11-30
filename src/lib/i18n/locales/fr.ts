@@ -1,4 +1,3 @@
-/* eslint-disable max-lines */
 /** Traductions françaises (langue de référence : toutes les clés doivent exister en anglais). */
 export const fr = {
   common: {
@@ -91,6 +90,7 @@ export const fr = {
     username: 'Pseudo',
     displayName: 'Nom affiché',
     usernameAvailable: 'Pseudo disponible',
+    usernameChecking: 'Vérification du pseudo…',
     usernameUnavailable: 'Pseudo indisponible',
     checking: 'Vérification…',
     forgotPassword: 'Mot de passe oublié ?',

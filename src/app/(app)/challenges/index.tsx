@@ -14,6 +14,7 @@ import { useLanguage } from '@/features/training/hooks';
 import { queryKeys } from '@/lib/query-client';
 import { useTheme } from '@/theme/ThemeProvider';
 import { layout } from '@/theme/tokens';
+import { useMountTime } from '@/hooks/useNow';
 
 export default function ChallengesScreen() {
   const { t } = useTranslation();
@@ -23,8 +24,8 @@ export default function ChallengesScreen() {
   const challenges = useQuery({ queryKey: queryKeys.challenges, enabled: !!user, queryFn: () => fetchChallenges(user!.id) });
   const achievements = useQuery({ queryKey: ['achievements', user?.id], enabled: !!user, queryFn: () => fetchAchievements(user!.id) });
 
+  const now = useMountTime();
   const groups = useMemo(() => {
-    const now = Date.now();
     const all = challenges.data ?? [];
     const isJoined = (c: (typeof all)[number]) => c.my?.[0]?.status === 'joined';
     return {
@@ -32,7 +33,7 @@ export default function ChallengesScreen() {
       available: all.filter((c) => !isJoined(c) && Date.parse(c.ends_at) > now),
       past: all.filter((c) => isJoined(c) && Date.parse(c.ends_at) <= now),
     };
-  }, [challenges.data]);
+  }, [challenges.data, now]);
 
   if (challenges.isLoading) return <LoadingView />;
   if (challenges.error) return <ErrorState error={challenges.error} onRetry={() => void challenges.refetch()} />;

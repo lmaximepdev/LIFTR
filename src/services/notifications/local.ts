@@ -5,6 +5,7 @@
  * n'est planifiée que si l'autorisation a déjà été accordée.
  */
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
 let restNotificationId: string | null = null;
@@ -28,17 +29,17 @@ export async function ensureAndroidChannels() {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync('default', {
     name: 'LIFTR',
-    importance: Notifications.AndroidImportance.DEFAULT,
+    importance: AndroidImportance.DEFAULT,
     lightColor: '#C5F23A',
   });
   await Notifications.setNotificationChannelAsync('rest-timer', {
     name: 'Chronomètre de repos',
-    importance: Notifications.AndroidImportance.HIGH,
+    importance: AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 150, 250],
   });
   await Notifications.setNotificationChannelAsync('reminders', {
     name: "Rappels d'entraînement",
-    importance: Notifications.AndroidImportance.DEFAULT,
+    importance: AndroidImportance.DEFAULT,
   });
 }
 

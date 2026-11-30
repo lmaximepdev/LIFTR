@@ -14,6 +14,7 @@ import { useCurrentRecords, useExercise, useExerciseHistory, useExerciseProgress
 import type { RecordType } from '@/features/training/types';
 import { dateLocale, shortDate } from '@/lib/dates';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useMountTime } from '@/hooks/useNow';
 
 type Tab = 'about' | 'progress' | 'history' | 'records';
 type Range = '1m' | '3m' | '6m' | '1y' | 'all';
@@ -33,10 +34,11 @@ export default function ExerciseDetailScreen() {
   const [metric, setMetric] = useState<Metric>(tracking === 'duration' ? 'duration' : tracking === 'weight_reps' ? 'e1rm' : 'reps');
   const [showValues, setShowValues] = useState(false);
 
+  const openedAt = useMountTime();
   const since = useMemo(() => {
     const days = RANGE_DAYS[range];
-    return days ? new Date(Date.now() - days * 86400000).toISOString() : null;
-  }, [range]);
+    return days ? new Date(openedAt - days * 86400000).toISOString() : null;
+  }, [range, openedAt]);
   const progress = useExerciseProgress(tab === 'progress' ? id : undefined, since);
   const history = useExerciseHistory(tab === 'history' ? id : undefined);
   const currentRecords = useCurrentRecords();

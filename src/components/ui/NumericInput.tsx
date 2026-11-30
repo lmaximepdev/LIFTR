@@ -3,7 +3,7 @@
  * focus, clavier numérique, accepte « , » ou « . », valeur indicative en
  * placeholder (performance précédente / objectif).
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, TextInput } from 'react-native';
 
 import { parseDecimal, parseInteger } from '@/features/training/calc';
@@ -27,26 +27,21 @@ const format = (value: number | null, decimal: boolean) => {
 
 export function NumericInput({ value, onChange, placeholder, decimal = false, accessibilityLabel, completed, maxLength = 6 }: NumericInputProps) {
   const { colors, typography, radius } = useTheme();
-  const [text, setText] = useState(format(value, decimal));
-  const [focused, setFocused] = useState(false);
-
-  useEffect(() => {
-    if (!focused) setText(format(value, decimal));
-  }, [value, decimal, focused]);
+  // Texte en cours de saisie (null = hors saisie : on affiche la valeur formatée).
+  const [draft, setDraft] = useState<string | null>(null);
+  const focused = draft !== null;
+  const text = draft ?? format(value, decimal);
 
   return (
     <TextInput
       value={text}
       onChangeText={(next) => {
         const cleaned = decimal ? next.replace(/[^0-9.,]/g, '') : next.replace(/[^0-9]/g, '');
-        setText(cleaned);
+        setDraft(cleaned);
         onChange(decimal ? parseDecimal(cleaned) : parseInteger(cleaned));
       }}
-      onFocus={() => setFocused(true)}
-      onBlur={() => {
-        setFocused(false);
-        setText(format(value, decimal));
-      }}
+      onFocus={() => setDraft(format(value, decimal))}
+      onBlur={() => setDraft(null)}
       placeholder={placeholder}
       placeholderTextColor={colors.textTertiary}
       keyboardType={decimal ? 'decimal-pad' : 'number-pad'}

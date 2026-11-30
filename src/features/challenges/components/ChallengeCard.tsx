@@ -8,6 +8,7 @@ import { formatNumber } from '@/features/training/calc';
 import { useLanguage } from '@/features/training/hooks';
 import { relativeTime } from '@/lib/dates';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useMountTime } from '@/hooks/useNow';
 
 import { localizedChallenge, type ChallengeRow } from '../api';
 
@@ -15,11 +16,11 @@ export function ChallengeCard({ challenge }: { challenge: ChallengeRow }) {
   const { t, i18n } = useTranslation();
   const { colors, radius } = useTheme();
   const lang = useLanguage();
+  const now = useMountTime();
   const { title } = localizedChallenge(challenge, lang);
   const mine = challenge.my?.[0];
   const joined = mine?.status === 'joined';
   const progress = Math.min(1, Number(mine?.progress ?? 0) / Number(challenge.target_value));
-  const now = Date.now();
   const started = Date.parse(challenge.starts_at) <= now;
   const ended = Date.parse(challenge.ends_at) <= now;
 

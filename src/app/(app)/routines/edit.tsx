@@ -1,64 +1,75 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ArrowDown, ArrowUp, Minus, Play, Plus, Trash2 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { NumericInput } from '@/components/ui/NumericInput';
-import { Button, Card, IconButton, Screen, Text, TextField, confirm, toast } from '@/components/ui';
+import { Button, Card, ErrorState, IconButton, LoadingView, Screen, Text, TextField, confirm, toast } from '@/components/ui';
 import { usePreferences } from '@/features/settings/preferences-store';
 import { exerciseName } from '@/features/training/api';
 import { formatDuration, fromDisplayWeight, toDisplayWeight } from '@/features/training/calc';
-import { useEditorStore } from '@/features/training/editor-store';
+import { useEditorStore, type DraftRoutineExercise } from '@/features/training/editor-store';
 import { useDeleteTemplate, useLanguage, useSaveTemplate, useTemplates } from '@/features/training/hooks';
 import { planFromTemplate, useStartWorkout } from '@/features/training/start';
-import { errorKey } from '@/lib/errors';
+import { AppError, errorKey } from '@/lib/errors';
 import { uuid } from '@/lib/uuid';
 
 export default function RoutineEditorScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const templates = useTemplates();
+  const existing = id ? templates.data?.find((tpl) => tpl.id === id) : undefined;
+  if (id && !existing) {
+    return templates.isLoading ? (
+      <LoadingView />
+    ) : (
+      <ErrorState error={templates.error ?? new AppError('notFound')} onRetry={() => void templates.refetch()} />
+    );
+  }
+  // L'éditeur s'initialise une seule fois avec la routine chargée : un
+  // rafraîchissement en arrière-plan n'écrase jamais les modifications en cours.
+  return <RoutineEditor key={id ?? 'new'} id={id} existing={existing ?? null} />;
+}
+
+type TemplateData = NonNullable<ReturnType<typeof useTemplates>['data']>[number];
+
+function draftRoutine(existing: TemplateData | null, lang: string): DraftRoutineExercise[] {
+  if (!existing) return [];
+  return existing.template_exercises
+    .filter((te) => te.exercise)
+    .map((te) => ({
+      key: uuid(),
+      exercise: {
+        id: te.exercise!.id,
+        name: exerciseName(te.exercise!, lang),
+        trackingType: te.exercise!.tracking_type,
+        primaryMuscle: te.exercise!.primary_muscle,
+      },
+      restSeconds: te.rest_seconds,
+      notes: te.notes ?? '',
+      sets: (Array.isArray(te.sets) ? (te.sets as { reps?: number | null; weight_kg?: number | null }[]) : []).map((s) => ({
+        reps: s.reps ?? null,
+        weightKg: s.weight_kg ?? null,
+      })),
+    }));
+}
+
+function RoutineEditor({ id, existing }: { id?: string; existing: TemplateData | null }) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const units = usePreferences((s) => s.units);
-  const { id } = useLocalSearchParams<{ id?: string }>();
-  const templates = useTemplates();
   const save = useSaveTemplate();
   const remove = useDeleteTemplate();
   const startWorkout = useStartWorkout();
   const items = useEditorStore((s) => s.routine);
-  const [name, setName] = useState('');
-  const [notes, setNotes] = useState('');
-  const [loaded, setLoaded] = useState(!id);
-  const existing = id ? templates.data?.find((tpl) => tpl.id === id) : undefined;
+  const [name, setName] = useState(existing?.name ?? '');
+  const [notes, setNotes] = useState(existing?.notes ?? '');
+  const [initialItems] = useState(() => draftRoutine(existing, lang));
 
-  useEffect(() => {
-    if (!id) {
-      useEditorStore.getState().setRoutine([]);
-      return;
-    }
-    if (!existing || loaded) return;
-    setName(existing.name);
-    setNotes(existing.notes ?? '');
-    useEditorStore.getState().setRoutine(
-      existing.template_exercises
-        .filter((te) => te.exercise)
-        .map((te) => ({
-          key: uuid(),
-          exercise: {
-            id: te.exercise!.id,
-            name: exerciseName(te.exercise!, lang),
-            trackingType: te.exercise!.tracking_type,
-            primaryMuscle: te.exercise!.primary_muscle,
-          },
-          restSeconds: te.rest_seconds,
-          notes: te.notes ?? '',
-          sets: (Array.isArray(te.sets) ? (te.sets as { reps?: number | null; weight_kg?: number | null }[]) : []).map((s) => ({
-            reps: s.reps ?? null,
-            weightKg: s.weight_kg ?? null,
-          })),
-        })),
-    );
-    setLoaded(true);
-  }, [id, existing, loaded, lang]);
+  // Le brouillon partagé avec le sélecteur d'exercices est initialisé avant l'affichage.
+  useLayoutEffect(() => {
+    useEditorStore.getState().setRoutine(initialItems);
+  }, [initialItems]);
 
   const onSave = async () => {
     if (!name.trim()) {

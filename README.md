@@ -1,56 +1,126 @@
-# Welcome to your Expo app 👋
+# LIFTR
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Application mobile (iOS + Android, une seule base de code) qui réunit **le suivi de musculation**, **un réseau social sportif** et **le coaching professionnel** (programmes, vidéos privées commentées à la seconde près).
 
-## Get started
+> Document de référence du projet (architecture, décisions, avancement) : [`PROJECT.md`](PROJECT.md).
+> Guides : [Déploiement Supabase](docs/DEPLOIEMENT-SUPABASE.md) · [Publication sur les stores](docs/STORES.md) · [Sécurité](docs/SECURITE.md) · [Points juridiques à valider](docs/JURIDIQUE.md).
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+## Fonctionnalités
 
-2. Start the app
+| Domaine | Contenu |
+|---|---|
+| Entraînement | Séance en cours hors-ligne (survit à la fermeture de l'app), saisie rapide des séries, chronomètre de repos, performances précédentes, records détectés en direct puis confirmés par le serveur, 1RM **estimé** (Epley, 1–12 reps), historique filtrable, fiche exercice avec schéma musculaire et graphiques, statistiques, routines, programmes hebdomadaires, 91 exercices FR/EN + exercices personnalisés, kg/lb |
+| Social | Fil des abonnements (pagination par curseur), publications (séance, record, photo, vidéo, texte) avec audience public/abonnés/privé, likes, commentaires et réponses, enregistrements, Explorer (récent, populaire, recherche de personnes et de publications), profils publics, comptes privés et demandes d'abonnement, comparaison consentie, centre d'activité |
+| Coaching | Profil coach (spécialités, certifications), demandes/invitations consenties des deux côtés, partage choisi par l'élève (séances, records, mesures), programmes attribués (copie personnalisée), vidéos privées avec retours horodatés, fin de relation = fin d'accès immédiate |
+| Communauté | Challenges officiels (générés par le serveur) et entre amis, progression calculée côté serveur, classements respectant la confidentialité, 21 badges |
+| Notifications | Centre d'activité en temps réel, push par catégorie (Expo Push via Edge Function), rappels d'entraînement locaux |
+| Confidentialité (RGPD) | Consentements horodatés et versionnés, export de toutes ses données (JSON), suppression réelle du compte **et des fichiers**, blocage, signalement, modération |
 
-   ```bash
-   npx expo start
-   ```
+Aucune fonctionnalité n'est réservée à un abonnement : la monétisation est seulement préparée (table `subscriptions`, hook `useEntitlements`).
 
-In the output, you'll find options to open the app in a
+## Stack
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Expo SDK 58 · React Native 0.88 · TypeScript (strict) · Expo Router · TanStack Query · Zustand · i18next (FR/EN) · Supabase (Postgres 17 + RLS, Auth, Storage, Realtime, Edge Functions) · Jest + Testing Library.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+---
 
-## Get a fresh project
+## Démarrage local
 
-When you're ready, run:
+### Prérequis
+
+- Node.js 20+ et npm
+- Docker (pour la base Supabase locale)
+- Application **Expo Go** sur un téléphone, ou un simulateur iOS / émulateur Android
+
+### 1. Installer
 
 ```bash
-npm run reset-project
+npm install
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+### 2. Lancer Supabase en local
 
-### Other setup steps
+```bash
+npx supabase start          # base, auth, stockage, temps réel (Docker)
+npx supabase status         # affiche l'URL de l'API et la clé « Publishable »
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Les 9 migrations (schéma, RLS, fonctions, bibliothèque d'exercices, badges) sont appliquées automatiquement.
 
-## Learn more
+### 3. Configurer l'application
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+cp .env.example .env
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Renseigner dans `.env` :
 
-## Join the community
+- `EXPO_PUBLIC_SUPABASE_URL` : `http://127.0.0.1:54321` (sur un téléphone physique : l'IP locale de l'ordinateur, par ex. `http://192.168.1.20:54321`) ;
+- `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` : la clé **Publishable** (`sb_publishable_…`) affichée par `npx supabase status`.
 
-Join our community of developers creating universal apps.
+> ⚠️ Seule la clé **publishable** va dans l'application. La clé secrète (`sb_secret_…` / `service_role`) ne doit **jamais** apparaître dans `.env`, dans le code ou dans Git : elle n'est utilisée que par les Edge Functions, côté serveur.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+### 4. Lancer l'application
+
+```bash
+npx expo start              # QR code pour Expo Go, « i » iOS, « a » Android, « w » web
+```
+
+### 5. Données de démonstration (développement uniquement)
+
+```bash
+npm run db:seed-dev
+```
+
+Crée 5 comptes fictifs avec séances, publications, relation coach/élève et programme. Connexion : `demo@liftr.local` / `Demo-liftr-2026!`.
+Le script **refuse de s'exécuter** sur une URL qui n'est pas locale : ces données n'existent jamais en production.
+
+---
+
+## Tests
+
+```bash
+npm test                    # tests unitaires et de composants (aucun réseau)
+npm run test:integration    # scénarios réels contre la stack Supabase locale
+npm run typecheck           # TypeScript
+npm run export:check        # compile les bundles iOS et Android
+```
+
+| Suite | Contenu |
+|---|---|
+| Unitaires (60) | Calculs (conversions kg/lb, 1RM, volumes, records en direct), séance en cours, construction de l'envoi, file de synchronisation hors-ligne (réessais, refus conservés, rejeu idempotent), client d'upload reprenable TUS, traduction des erreurs, composants (bouton, saisie numérique, état vide) |
+| Intégration (74) | Inscription, connexion, profils, pseudo unique ; séance, séries, records recalculés ; publication, like, commentaire, abonnement, compte privé, blocage, limitation de débit ; coaching : accès vidéo **autorisé** pour le coach actif, **refusé** à un inconnu, à un autre coach, par URL publique et après la fin de la relation ; upload reprenable réel de 7 Mo avec reprise ; export et suppression RGPD ; challenges et badges |
+
+---
+
+## Scripts utiles
+
+| Commande | Rôle |
+|---|---|
+| `npm run db:start` / `db:stop` | Démarrer / arrêter Supabase local |
+| `npm run db:reset` | Réinitialiser la base locale (rejoue les migrations) |
+| `npm run db:types` | Régénérer `src/types/database.ts` depuis le schéma |
+| `npm run db:reference-data` | Régénérer la migration des exercices et badges depuis `supabase/data/` |
+| `npm run db:seed-dev` | Données de démonstration locales |
+| `node scripts/generate-icons.cjs` | Régénérer icônes et écran de démarrage depuis le logo vectoriel |
+
+## Structure
+
+```
+src/app/          Écrans (Expo Router) — aucune logique métier
+src/components/   Design system (ui, brand, charts)
+src/features/     Modules métier : auth, profile, training, social, coaching, challenges, notifications, settings
+src/services/     Intégrations remplaçables : supabase, media (abstraction fournisseur vidéo), sync (hors-ligne), notifications
+src/lib/          Utilitaires purs (erreurs, dates, i18n, stockage)
+supabase/         Migrations SQL, Edge Functions, données de référence
+tests/            unit/ et integration/
+docs/             Guides de déploiement, stores, sécurité, juridique
+```
+
+## Mise en production
+
+1. **Supabase** : créer le projet, appliquer les migrations, déployer les fonctions, configurer les secrets → [docs/DEPLOIEMENT-SUPABASE.md](docs/DEPLOIEMENT-SUPABASE.md).
+2. **Builds et stores** (EAS, Apple, Google, notifications push) → [docs/STORES.md](docs/STORES.md).
+3. **Juridique** : faire valider CGU, politique de confidentialité et âge minimum → [docs/JURIDIQUE.md](docs/JURIDIQUE.md).

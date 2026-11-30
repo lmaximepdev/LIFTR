@@ -1,4 +1,3 @@
-/* eslint-disable max-lines */
 import type { TranslationShape } from './fr';
 
 /** English translations (must mirror every key of the French reference). */
@@ -93,6 +92,7 @@ export const en: TranslationShape = {
     username: 'Username',
     displayName: 'Display name',
     usernameAvailable: 'Username available',
+    usernameChecking: 'Checking username…',
     usernameUnavailable: 'Username unavailable',
     checking: 'Checking…',
     forgotPassword: 'Forgot password?',

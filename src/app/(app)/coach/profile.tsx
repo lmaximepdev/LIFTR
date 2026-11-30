@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { BadgeCheck, Plus, ShieldQuestion, Trash2 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -20,37 +20,34 @@ const SPECIALTIES = [
 ] as const;
 
 export default function CoachProfileScreen() {
+  const { user } = useAuth();
+  const coach = useCoachProfile();
+  if (coach.isLoading || !user) return <LoadingView />;
+  // Formulaire initialisé une seule fois avec les données chargées : un
+  // rafraîchissement en arrière-plan n'écrase jamais la saisie en cours.
+  return <CoachProfileForm key={coach.data ? 'edit' : 'new'} userId={user.id} coach={coach.data ?? null} />;
+}
+
+type CoachProfileData = NonNullable<ReturnType<typeof useCoachProfile>['data']>;
+
+function CoachProfileForm({ userId, coach }: { userId: string; coach: CoachProfileData | null }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { user } = useAuth();
   const queryClient = useQueryClient();
-  const coach = useCoachProfile();
-  const exists = !!coach.data;
-  const [professionalName, setProfessionalName] = useState('');
-  const [headline, setHeadline] = useState('');
-  const [bio, setBio] = useState('');
-  const [specialties, setSpecialties] = useState<string[]>([]);
-  const [experience, setExperience] = useState<number | null>(null);
-  const [accepting, setAccepting] = useState(true);
+  const exists = !!coach;
+  const [professionalName, setProfessionalName] = useState(coach?.professional_name ?? '');
+  const [headline, setHeadline] = useState(coach?.headline ?? '');
+  const [bio, setBio] = useState(coach?.bio ?? '');
+  const [specialties, setSpecialties] = useState<string[]>(coach?.specialties ?? []);
+  const [experience, setExperience] = useState<number | null>(coach?.experience_years ?? null);
+  const [accepting, setAccepting] = useState(coach?.accepting_students ?? true);
   const [saving, setSaving] = useState(false);
   const [cert, setCert] = useState({ name: '', issuer: '', year: null as number | null });
 
-  useEffect(() => {
-    if (!coach.data) return;
-    setProfessionalName(coach.data.professional_name ?? '');
-    setHeadline(coach.data.headline ?? '');
-    setBio(coach.data.bio ?? '');
-    setSpecialties(coach.data.specialties ?? []);
-    setExperience(coach.data.experience_years);
-    setAccepting(coach.data.accepting_students);
-  }, [coach.data]);
-
-  if (coach.isLoading || !user) return <LoadingView />;
-
   const refresh = () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.coachProfile(user.id) }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.myProfile(user.id) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.coachProfile(userId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.myProfile(userId) }),
       queryClient.invalidateQueries({ queryKey: ['profile'] }),
     ]);
 
@@ -58,7 +55,7 @@ export default function CoachProfileScreen() {
     setSaving(true);
     try {
       await saveCoachProfile(
-        user.id,
+        userId,
         {
           professional_name: professionalName.trim() || null,
           headline: headline.trim() || null,
@@ -82,7 +79,7 @@ export default function CoachProfileScreen() {
   const addCert = async () => {
     if (cert.name.trim().length < 2) return toast.error(t('validation.required'));
     try {
-      await addCertification(user.id, { name: cert.name.trim(), issuer: cert.issuer.trim() || null, year: cert.year });
+      await addCertification(userId, { name: cert.name.trim(), issuer: cert.issuer.trim() || null, year: cert.year });
       setCert({ name: '', issuer: '', year: null });
       await refresh();
     } catch (error) {
@@ -128,7 +125,7 @@ export default function CoachProfileScreen() {
 
       {exists ? (
         <Section title={t('coach.certifications')}>
-          {(coach.data?.coach_certifications ?? []).map((c) => (
+          {(coach?.coach_certifications ?? []).map((c) => (
             <Card key={c.id} style={styles.certRow}>
               {c.verification_status === 'verified' ? <BadgeCheck size={18} color={colors.success} /> : <ShieldQuestion size={18} color={colors.textTertiary} />}
               <View style={styles.flex}>

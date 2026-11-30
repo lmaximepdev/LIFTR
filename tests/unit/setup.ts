@@ -1,4 +1,5 @@
 /* Environnement des tests unitaires : stockage en mémoire, UUID déterministes. */
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- fabrique jest.mock
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
 jest.mock('expo-crypto', () => {

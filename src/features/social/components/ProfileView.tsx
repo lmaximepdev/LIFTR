@@ -2,7 +2,7 @@ import { format } from 'date-fns';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Award, Ban, BadgeCheck, Ellipsis, Flag, Lock, Scale, Settings, ShieldQuestion, Trophy } from 'lucide-react-native';
+import { Award, Ban, BadgeCheck, Dumbbell, Ellipsis, Flag, Lock, PenSquare, Scale, Settings, ShieldQuestion, Trophy } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -19,6 +19,7 @@ import { errorKey } from '@/lib/errors';
 import { publicAvatarUrl } from '@/services/media/public-urls';
 import { useTheme } from '@/theme/ThemeProvider';
 import { layout } from '@/theme/tokens';
+import { useStartWorkout } from '@/features/training/start';
 
 import { useBlockMutation, useProfile, useProfileStats, useUserPosts } from '../hooks';
 import { FollowButton } from './FollowButton';
@@ -35,6 +36,7 @@ export function ProfileView({ username, header }: { username: string; header?: R
   const canView = !!data?.permissions.can_view_content && !data?.relationship.blocked_by_me;
   const stats = useProfileStats(data?.profile.id, canView);
   const [tab, setTab] = useState<'posts' | 'workouts'>('posts');
+  const startWorkout = useStartWorkout();
   const posts = useUserPosts(data?.profile.id, tab === 'workouts' ? 'workout' : undefined, canView);
   const blockMutation = useBlockMutation();
   const [menu, setMenu] = useState(false);
@@ -256,9 +258,19 @@ export function ProfileView({ username, header }: { username: string; header?: R
                 { value: 'workouts', label: t('publicProfile.tabWorkouts') },
               ]}
             />
+            {isMe && tab === 'posts' ? (
+              // Retour de test n°1 : publier directement depuis son profil, même sans publication.
+              <Button title={t('post.composerTitle')} icon={PenSquare} variant="secondary" fullWidth onPress={() => router.push('/post/new')} />
+            ) : null}
             {posts.isLoading ? <LoadingView /> : null}
             {!posts.isLoading && postList.length === 0 ? (
-              <EmptyState compact title={tab === 'posts' ? t('publicProfile.noPosts') : t('publicProfile.noWorkouts')} />
+              <EmptyState
+                compact
+                icon={tab === 'workouts' && isMe ? Dumbbell : undefined}
+                title={tab === 'posts' ? t('publicProfile.noPosts') : t('publicProfile.noWorkouts')}
+                actionLabel={tab === 'workouts' && isMe ? t('training.startEmpty') : undefined}
+                onAction={tab === 'workouts' && isMe ? () => void startWorkout() : undefined}
+              />
             ) : null}
             {postList.map((post) => (
               <PostCard key={post.id} post={post} />

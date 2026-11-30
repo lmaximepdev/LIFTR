@@ -234,6 +234,14 @@ onboarding    pseudo/nom, unités, confidentialité
 - **Compilation** : bundles Hermes iOS et Android générés (`expo export`) ; aucune clé secrète dans les bundles.
 - **Chaîne push** jusqu'à la fonction `push-dispatch` (préférences respectées) ; la livraison finale sur un téléphone n'est pas testable sans build natif et comptes Apple/Google.
 
+## 6.3 Retours de test (téléphones Android du porteur du projet)
+
+| # | Retour | Statut |
+|---|---|---|
+| 1 | Pouvoir publier directement depuis l'onglet « Publications » de son profil, même sans publication | ✅ Bouton « Nouvelle publication » sur son propre profil ; onglet « Séances » vide → « Démarrer une séance libre » |
+
+Livraison des corrections : mises à jour à distance (EAS Update, canal `preview`) à partir du build 2 ; l'app applique la nouvelle version au démarrage.
+
 ## 7. Problèmes connus / limites
 
 - Pas de simulateur iOS/Android dans l'environnement de développement cloud : les écrans sont vérifiés sur le rendu web et les bundles natifs sont compilés, mais un **test sur de vrais téléphones** (build `development`) reste indispensable avant publication (caméra, vidéo, notifications, retours haptiques).

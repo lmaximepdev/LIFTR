@@ -87,6 +87,14 @@
         "projectId": "bf12bfbe-77b6-46e0-b3a0-d2c109a06e8b"
       }
     },
-    "owner": "lmaximepdev"
+    "owner": "lmaximepdev",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/bf12bfbe-77b6-46e0-b3a0-d2c109a06e8b",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }

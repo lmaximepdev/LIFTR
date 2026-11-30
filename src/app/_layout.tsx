@@ -21,6 +21,7 @@ import { AuthProvider, useAuth, useIsOnboarded, useSyncAccountPreferences } from
 import { envError } from '@/lib/env';
 import { queryClient } from '@/lib/query-client';
 import { AppServices } from '@/services/AppServices';
+import { useOtaUpdates } from '@/services/updates';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -36,6 +37,7 @@ export default function RootLayout() {
     SpaceGrotesk_600SemiBold,
     SpaceGrotesk_700Bold,
   });
+  useOtaUpdates();
 
   if (!fontsLoaded && !fontError) return null;
 

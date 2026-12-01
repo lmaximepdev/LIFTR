@@ -18,6 +18,8 @@ export default function ProgramsScreen() {
     return {
       mine: all.filter((p) => p.owner_id === user?.id && (!p.assigned_to || p.assigned_to === user?.id)),
       fromCoach: all.filter((p) => p.assigned_to === user?.id && p.owner_id !== user?.id),
+      // Retour de test n°6 : les programmes attribués à mes élèves (copies modifiables) étaient invisibles ici.
+      myStudents: all.filter((p) => p.owner_id === user?.id && p.assigned_to && p.assigned_to !== user?.id),
     };
   }, [programs.data, user?.id]);
 
@@ -26,6 +28,7 @@ export default function ProgramsScreen() {
 
   const renderProgram = (program: NonNullable<typeof programs.data>[number]) => {
     const owner = program.owner as { display_name: string } | null;
+    const student = program.student as { display_name: string } | null;
     return (
       <Card key={program.id} onPress={() => router.push(`/programs/${program.id}`)} accessibilityLabel={program.name} style={styles.card}>
         <View style={styles.row}>
@@ -42,6 +45,11 @@ export default function ProgramsScreen() {
             {t('programs.assignedBy', { name: owner.display_name })}
           </Text>
         ) : null}
+        {program.owner_id === user?.id && program.assigned_to && program.assigned_to !== user?.id && student ? (
+          <Text variant="caption" color="accentText">
+            {t('programs.assignedTo', { name: student.display_name })}
+          </Text>
+        ) : null}
       </Card>
     );
   };
@@ -54,10 +62,11 @@ export default function ProgramsScreen() {
           headerRight: () => <Button title={t('common.create')} icon={Plus} variant="ghost" size="sm" onPress={() => router.push('/programs/edit')} />,
         }}
       />
-      {groups.mine.length === 0 && groups.fromCoach.length === 0 ? (
+      {groups.mine.length === 0 && groups.fromCoach.length === 0 && groups.myStudents.length === 0 ? (
         <EmptyState icon={CalendarDays} title={t('programs.empty')} actionLabel={t('programs.new')} onAction={() => router.push('/programs/edit')} />
       ) : null}
       {groups.fromCoach.length > 0 ? <Section title={t('programs.assigned')}>{groups.fromCoach.map(renderProgram)}</Section> : null}
+      {groups.myStudents.length > 0 ? <Section title={t('programs.students')}>{groups.myStudents.map(renderProgram)}</Section> : null}
       {groups.mine.length > 0 ? <Section title={t('programs.mine')}>{groups.mine.map(renderProgram)}</Section> : null}
     </Screen>
   );

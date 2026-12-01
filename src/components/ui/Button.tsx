@@ -7,7 +7,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 import { Text } from './Text';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline' | 'tinted';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> {
@@ -54,6 +54,8 @@ export function Button({
     outline: { bg: 'transparent', pressed: colors.surfacePressed, fg: colors.text, border: colors.borderStrong },
     ghost: { bg: 'transparent', pressed: colors.surfacePressed, fg: colors.accentText, border: 'transparent' },
     danger: { bg: colors.dangerMuted, pressed: colors.surfacePressed, fg: colors.danger, border: 'transparent' },
+    // Action importante mais secondaire : fond légèrement teinté, texte et contour d'accent.
+    tinted: { bg: colors.accentMuted, pressed: colors.surfacePressed, fg: colors.accentText, border: colors.accentText },
   }[variant];
 
   const iconSize = size === 'sm' ? 16 : 18;

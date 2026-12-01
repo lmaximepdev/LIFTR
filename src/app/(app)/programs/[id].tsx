@@ -5,12 +5,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { ActionSheet, Button, Card, ErrorState, IconButton, LoadingView, Pill, Screen, Text, confirm, toast, type SheetAction } from '@/components/ui';
+import { ActionSheet, Button, Card, ErrorState, IconButton, ListRow, LoadingView, Pill, Screen, Text, confirm, toast, type SheetAction } from '@/components/ui';
 import { useAuth, useMyProfile } from '@/features/auth/AuthProvider';
 import { usePreferences } from '@/features/settings/preferences-store';
 import { deleteProgram, exerciseName, setProgramStatus } from '@/features/training/api';
 import { formatDuration, formatWeight, isoWeekday } from '@/features/training/calc';
-import { useLanguage, useProgram } from '@/features/training/hooks';
+import { useLanguage, usePrograms, useProgram } from '@/features/training/hooks';
 import { planFromProgramDay, useStartWorkout } from '@/features/training/start';
 import { errorKey } from '@/lib/errors';
 import { queryClient, queryKeys } from '@/lib/query-client';
@@ -25,6 +25,7 @@ export default function ProgramDetailScreen() {
   const me = useMyProfile();
   const { id } = useLocalSearchParams<{ id: string }>();
   const program = useProgram(id);
+  const allPrograms = usePrograms();
   const startWorkout = useStartWorkout();
   const [menu, setMenu] = useState(false);
 
@@ -33,6 +34,8 @@ export default function ProgramDetailScreen() {
   const p = program.data;
   const isOwner = p.owner_id === user?.id;
   const owner = p.owner as { display_name: string } | null;
+  const student = p.student as { display_name: string } | null;
+  const copies = (allPrograms.data ?? []).filter((c) => c.source_program_id === p.id && c.owner_id === user?.id && c.assigned_to);
   const weekdays = t('programs.weekdays', { returnObjects: true }) as string[];
   const today = isoWeekday();
   const currentWeek =
@@ -84,8 +87,40 @@ export default function ProgramDetailScreen() {
             {t('programs.assignedBy', { name: owner.display_name })}
           </Text>
         ) : null}
+        {isOwner && student ? (
+          <Text variant="subhead" color="textSecondary">
+            {t('programs.assignedTo', { name: student.display_name })}
+          </Text>
+        ) : null}
         {p.description ? <Text variant="body" color="textSecondary">{p.description}</Text> : null}
       </View>
+      {isOwner ? (
+        // Retour de test n°6 : la modification ne doit pas être cachée dans le menu « ⋯ ».
+        <View style={styles.editBlock}>
+          <Button title={t('programs.edit')} icon={Pencil} variant="tinted" fullWidth onPress={() => router.push(`/programs/edit?id=${p.id}`)} />
+          {student ? (
+            <Text variant="footnote" color="textTertiary">
+              {t('programs.editAssignedHint', { name: student.display_name })}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {isOwner && !p.assigned_to && copies.length > 0 ? (
+        <Card style={styles.copies}>
+          <Text variant="subheadMedium">{t('programs.copiesTitle')}</Text>
+          {copies.map((copy) => (
+            <ListRow
+              key={copy.id}
+              title={(copy.student as { display_name: string } | null)?.display_name ?? copy.name}
+              value={t('programs.openStudentProgram')}
+              onPress={() => router.push(`/programs/${copy.id}`)}
+            />
+          ))}
+          <Text variant="footnote" color="textTertiary">
+            {t('programs.templateHint')}
+          </Text>
+        </Card>
+      ) : null}
 
       {weekdays.map((label, index) => {
         const weekday = index + 1;
@@ -143,6 +178,8 @@ export default function ProgramDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  copies: { gap: 8 },
+  editBlock: { gap: 6 },
   content: { paddingTop: 8, gap: 12 },
   header: { gap: 8, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },

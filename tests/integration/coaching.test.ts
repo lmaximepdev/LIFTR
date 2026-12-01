@@ -127,6 +127,37 @@ describe('Coaching et vidéos privées', () => {
     expect(notif).toHaveLength(1);
   });
 
+  it('le coach modifie le programme attribué : l’élève voit la nouvelle version et est notifié (retour n°6)', async () => {
+    const squat = await exerciseId(coach.client, 'barbell_back_squat');
+    const { data: templateId } = await coach.client.rpc('save_program', {
+      p_program: { name: 'Force 4 semaines', duration_weeks: 4, days: [{ weekday: 2, title: 'SQUAT', exercises: [{ exercise_id: squat, target_sets: 5, target_reps_min: 5, target_reps_max: 5 }] }] },
+    });
+    const { data: assignedId, error: assignError } = await coach.client.rpc('assign_program', { p_program_id: templateId, p_student_id: student.id });
+    expect(assignError).toBeNull();
+
+    // Modification par le coach de la copie de l'élève (même éditeur que l'app).
+    const { error } = await coach.client.rpc('save_program', {
+      p_program: {
+        id: assignedId, name: 'Force 4 semaines (ajusté)', duration_weeks: 4, status: 'active',
+        days: [{ weekday: 2, title: 'SQUAT', exercises: [{ exercise_id: squat, target_sets: 4, target_reps_min: 3, target_reps_max: 3, instructions: 'Charge -5 %' }] }],
+      },
+    });
+    expect(error).toBeNull();
+
+    const { data: program } = await student.client.from('training_programs')
+      .select('name, assigned_to, program_days(title, program_exercises(target_sets, target_reps_min, instructions))')
+      .eq('id', assignedId).single();
+    expect(program?.name).toBe('Force 4 semaines (ajusté)');
+    expect(program?.assigned_to).toBe(student.id);
+    expect(program?.program_days[0].program_exercises[0]).toMatchObject({ target_sets: 4, target_reps_min: 3, instructions: 'Charge -5 %' });
+    const { data: notif } = await student.client.from('notifications').select('type, entity_id').eq('type', 'program_updated');
+    expect(notif).toEqual([expect.objectContaining({ entity_id: assignedId })]);
+
+    // L'élève ne peut toujours pas réécrire le programme de son coach.
+    const hijack = await student.client.rpc('save_program', { p_program: { id: assignedId, name: 'hack', days: [] } });
+    expect(hijack.error).not.toBeNull();
+  });
+
   it("l'élève envoie une vidéo privée à son coach", async () => {
     submissionId = randomUUID();
     videoPath = `${student.id}/${submissionId}/video.mp4`;

@@ -260,7 +260,7 @@ export function ProfileView({ username, header }: { username: string; header?: R
             />
             {isMe && tab === 'posts' ? (
               // Retour de test n°1 : publier directement depuis son profil, même sans publication.
-              <Button title={t('post.composerTitle')} icon={PenSquare} variant="secondary" fullWidth onPress={() => router.push('/post/new')} />
+              <Button title={t('post.composerTitle')} icon={PenSquare} variant="tinted" fullWidth onPress={() => router.push('/post/new')} />
             ) : null}
             {posts.isLoading ? <LoadingView /> : null}
             {!posts.isLoading && postList.length === 0 ? (

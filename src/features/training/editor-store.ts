@@ -22,11 +22,23 @@ export interface DraftProgramExercise {
   key: string;
   exercise: ExerciseRef;
   targetSets: number;
+  /** Répétitions visées : une valeur unique (repsMin) ou une fourchette si `repsRange`. */
   repsMin: number | null;
   repsMax: number | null;
+  repsRange: boolean;
   weightKg: number | null;
   restSeconds: number | null;
   instructions: string;
+}
+
+/** Répétitions envoyées au serveur : valeur unique ⇒ pas de maximum (retour de test n°11). */
+export function repsPayload(e: Pick<DraftProgramExercise, 'repsMin' | 'repsMax' | 'repsRange'>) {
+  return { target_reps_min: e.repsMin, target_reps_max: e.repsRange ? e.repsMax : null };
+}
+
+/** Une fourchette est valide si le maximum (s'il est saisi) est ≥ au minimum. */
+export function isRepsRangeValid(e: Pick<DraftProgramExercise, 'repsMin' | 'repsMax' | 'repsRange'>) {
+  return !e.repsRange || e.repsMin === null || e.repsMax === null || e.repsMax >= e.repsMin;
 }
 
 export interface DraftProgramDay {
@@ -93,8 +105,9 @@ export const useEditorStore = create<EditorState>((set) => ({
                   key: uuid(),
                   exercise,
                   targetSets: 3,
-                  repsMin: 8,
-                  repsMax: 12,
+                  repsMin: 10,
+                  repsMax: null,
+                  repsRange: false,
                   weightKg: null,
                   restSeconds: 90,
                   instructions: '',

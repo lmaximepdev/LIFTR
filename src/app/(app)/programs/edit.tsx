@@ -2,14 +2,14 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Plus, Trash2 } from 'lucide-react-native';
 import { useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { NumericInput } from '@/components/ui/NumericInput';
 import { Button, Card, Chip, ErrorState, IconButton, LoadingView, Screen, Text, TextField, toast } from '@/components/ui';
 import { usePreferences } from '@/features/settings/preferences-store';
 import { exerciseName } from '@/features/training/api';
 import { fromDisplayWeight, toDisplayWeight } from '@/features/training/calc';
-import { useEditorStore, type DraftProgramDay, type DraftProgramExercise } from '@/features/training/editor-store';
+import { isRepsRangeValid, repsPayload, useEditorStore, type DraftProgramDay, type DraftProgramExercise } from '@/features/training/editor-store';
 import { useLanguage, useProgram, useSaveProgram } from '@/features/training/hooks';
 import { AppError, errorKey } from '@/lib/errors';
 import { uuid } from '@/lib/uuid';
@@ -45,6 +45,7 @@ function draftDays(program: ProgramData | null, lang: string): DraftProgramDay[]
           targetSets: pe.target_sets,
           repsMin: pe.target_reps_min,
           repsMax: pe.target_reps_max,
+          repsRange: pe.target_reps_max !== null && pe.target_reps_max !== pe.target_reps_min,
           weightKg: pe.target_weight_kg,
           restSeconds: pe.rest_seconds,
           instructions: pe.instructions ?? '',
@@ -90,6 +91,10 @@ function ProgramEditor({ id, program }: { id?: string; program: ProgramData | nu
       toast.error(t('validation.required'));
       return;
     }
+    if (days.some((d) => d.exercises.some((e) => !isRepsRangeValid(e)))) {
+      toast.error(t('programs.repsRangeInvalid'));
+      return;
+    }
     try {
       const savedId = await save.mutateAsync({
         id,
@@ -105,8 +110,7 @@ function ProgramEditor({ id, program }: { id?: string; program: ProgramData | nu
           exercises: d.exercises.map((e) => ({
             exercise_id: e.exercise.id,
             target_sets: e.targetSets,
-            target_reps_min: e.repsMin,
-            target_reps_max: e.repsMax,
+            ...repsPayload(e),
             target_weight_kg: e.weightKg,
             rest_seconds: e.restSeconds,
             instructions: e.instructions,
@@ -164,12 +168,19 @@ function ProgramEditor({ id, program }: { id?: string; program: ProgramData | nu
                 <Field label={t('workout.sets')}>
                   <NumericInput value={exercise.targetSets} onChange={(v) => updateExercise(day.weekday, exercise.key, { targetSets: Math.min(20, Math.max(1, v ?? 1)) })} accessibilityLabel={t('workout.sets')} maxLength={2} />
                 </Field>
-                <Field label={`${t('workout.reps')} min`}>
-                  <NumericInput value={exercise.repsMin} onChange={(v) => updateExercise(day.weekday, exercise.key, { repsMin: v })} accessibilityLabel={`${t('programs.targetReps')} min`} maxLength={3} />
+                <Field label={exercise.repsRange ? `${t('workout.reps')} min` : t('workout.reps')}>
+                  <NumericInput
+                    value={exercise.repsMin}
+                    onChange={(v) => updateExercise(day.weekday, exercise.key, { repsMin: v })}
+                    accessibilityLabel={exercise.repsRange ? `${t('programs.targetReps')} min` : t('programs.targetReps')}
+                    maxLength={3}
+                  />
                 </Field>
-                <Field label="max">
-                  <NumericInput value={exercise.repsMax} onChange={(v) => updateExercise(day.weekday, exercise.key, { repsMax: v })} accessibilityLabel={`${t('programs.targetReps')} max`} maxLength={3} />
-                </Field>
+                {exercise.repsRange ? (
+                  <Field label="max">
+                    <NumericInput value={exercise.repsMax} onChange={(v) => updateExercise(day.weekday, exercise.key, { repsMax: v })} accessibilityLabel={`${t('programs.targetReps')} max`} maxLength={3} />
+                  </Field>
+                ) : null}
                 <Field label={units}>
                   <NumericInput
                     decimal
@@ -179,6 +190,18 @@ function ProgramEditor({ id, program }: { id?: string; program: ProgramData | nu
                   />
                 </Field>
               </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  updateExercise(day.weekday, exercise.key, exercise.repsRange ? { repsRange: false, repsMax: null } : { repsRange: true, repsMax: null })
+                }
+                hitSlop={8}
+                style={styles.rangeToggle}
+              >
+                <Text variant="footnote" color="accentText">
+                  {exercise.repsRange ? t('programs.singleReps') : t('programs.repsRange')}
+                </Text>
+              </Pressable>
               <TextInput
                 value={exercise.instructions}
                 onChangeText={(instructions) => updateExercise(day.weekday, exercise.key, { instructions })}
@@ -212,6 +235,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const styles = StyleSheet.create({
+  rangeToggle: { alignSelf: 'flex-start' },
   content: { paddingTop: 12, gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },

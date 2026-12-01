@@ -1,4 +1,4 @@
-import { isSetLoggable } from './calc';
+import { isSetLoggable, pausedMsAt } from './calc';
 import type { ActiveWorkout } from './types';
 
 export interface SaveWorkoutPayload {
@@ -12,6 +12,8 @@ export interface SaveWorkoutPayload {
   program_id: string | null;
   program_day_id: string | null;
   client_created_at: string;
+  /** Temps passé en pause (s), exclu de la durée par le serveur (retour n°24). */
+  paused_seconds?: number;
   exercises: {
     id: string;
     exercise_id: string;
@@ -78,6 +80,7 @@ export function buildSaveWorkoutPayload(workout: ActiveWorkout, fallbackTitle: s
     program_id: workout.programId,
     program_day_id: workout.programDayId,
     client_created_at: now.toISOString(),
+    paused_seconds: Math.round(pausedMsAt(workout, endedAt.getTime()) / 1000),
     exercises: exercises.map((exercise) => ({
       id: exercise.id,
       exercise_id: exercise.exerciseId,

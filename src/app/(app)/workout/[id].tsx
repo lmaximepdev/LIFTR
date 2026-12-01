@@ -47,6 +47,9 @@ export default function WorkoutDetailScreen() {
     title: workout.title,
     notes: workout.notes ?? '',
     startedAt: workout.started_at,
+    // Conserve le temps de pause enregistré lors d'une modification (retour n°24).
+    pausedAt: null,
+    pausedMs: (workout.paused_seconds ?? 0) * 1000,
     timezone: workout.timezone,
     templateId: workout.template_id,
     programId: workout.program_id,

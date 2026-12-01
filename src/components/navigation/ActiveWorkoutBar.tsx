@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui';
-import { formatDuration } from '@/features/training/calc';
+import { activeElapsedSeconds, formatDuration } from '@/features/training/calc';
 import { useActiveWorkout } from '@/features/training/active-workout-store';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -16,10 +16,11 @@ export function ActiveWorkoutBar() {
   const workout = useActiveWorkout((s) => s.workout);
   const rest = useActiveWorkout((s) => s.rest);
   const pathname = usePathname();
-  const now = useNow(1000, !!workout);
+  const now = useNow(1000, !!workout && !workout.pausedAt);
   if (!workout || pathname.startsWith('/workout')) return null;
 
-  const elapsed = (now - Date.parse(workout.startedAt)) / 1000;
+  const elapsed = activeElapsedSeconds(workout, now);
+  const paused = !!workout.pausedAt;
   const restLeft = rest ? Math.max(0, Math.ceil((rest.endsAt - now) / 1000)) : 0;
 
   return (
@@ -32,13 +33,14 @@ export function ActiveWorkoutBar() {
         { backgroundColor: pressed ? colors.surfacePressed : colors.surfaceElevated, borderColor: colors.border, borderRadius: radius.lg },
       ]}
     >
-      <View style={[styles.pulse, { backgroundColor: colors.accent }]} />
+      <View style={[styles.pulse, { backgroundColor: paused ? colors.textTertiary : colors.accent }]} />
       <View style={styles.text}>
         <Text variant="subheadMedium" numberOfLines={1}>
           {workout.title}
         </Text>
         <Text variant="caption" color="textSecondary" tabular>
           {formatDuration(elapsed)}
+          {paused ? ` · ${t('workout.paused')}` : ''}
           {restLeft > 0 ? ` · ${t('workout.rest', { time: formatDuration(restLeft) })}` : ''}
         </Text>
       </View>

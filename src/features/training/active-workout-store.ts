@@ -29,6 +29,9 @@ interface ActiveWorkoutState {
   start: (options: StartOptions) => boolean;
   /** Charge une séance enregistrée pour la modifier (si aucune séance en cours). */
   loadForEdit: (workout: ActiveWorkout) => boolean;
+  /** Met la séance en pause (chrono figé, repos arrêté) / la reprend (retour n°24). */
+  pause: () => void;
+  resume: () => void;
   discard: () => void;
   setTitle: (title: string) => void;
   setNotes: (notes: string) => void;
@@ -146,6 +149,15 @@ export const useActiveWorkout = create<ActiveWorkoutState>()(
 
       discard: () => set({ workout: null, rest: null }),
       clearAfterFinish: () => set({ workout: null, rest: null }),
+
+      pause: () =>
+        set((s) => (s.workout && !s.workout.pausedAt ? { workout: { ...s.workout, pausedAt: new Date().toISOString() }, rest: null } : s)),
+      resume: () =>
+        set((s) => {
+          if (!s.workout?.pausedAt) return s;
+          const pausedMs = (s.workout.pausedMs ?? 0) + Math.max(0, Date.now() - Date.parse(s.workout.pausedAt));
+          return { workout: { ...s.workout, pausedAt: null, pausedMs } };
+        }),
 
       setTitle: (title) => set((s) => (s.workout ? { workout: { ...s.workout, title } } : s)),
       setNotes: (notes) => set((s) => (s.workout ? { workout: { ...s.workout, notes } } : s)),

@@ -154,6 +154,23 @@ describe('Entraînement : séances, séries, records', () => {
     await deleteUser(user);
   });
 
+  it('pause : le temps en pause est exclu de la durée, borné par le serveur (retour n°24)', async () => {
+    const user = await createUser('pause');
+    const bench = await exerciseId(user.client, 'barbell_bench_press');
+    const workout = { ...buildWorkout([{ exercise_id: bench, sets: [{ weight_kg: 50, reps: 10 }] }]), paused_seconds: 600 };
+    expect((await user.client.rpc('save_workout', { p_workout: workout })).error).toBeNull();
+    const first = await user.client.from('workouts').select('duration_seconds, paused_seconds').eq('id', workout.id).single();
+    expect(first.data).toEqual({ duration_seconds: 55 * 60 - 600, paused_seconds: 600 });
+    // Renvoi avec une pause absurde : bornée à la durée totale (durée enregistrée = 0, jamais négative).
+    expect((await user.client.rpc('save_workout', { p_workout: { ...workout, paused_seconds: 999999 } })).error).toBeNull();
+    const clamped = await user.client.from('workouts').select('duration_seconds, paused_seconds').eq('id', workout.id).single();
+    expect(clamped.data).toEqual({ duration_seconds: 0, paused_seconds: 55 * 60 });
+    // Directement par l'API : la contrainte refuse une pause plus longue que la séance.
+    const forged = await user.client.from('workouts').update({ paused_seconds: 99999 } as never).eq('id', workout.id).select('id');
+    expect(forged.error).not.toBeNull();
+    await deleteUser(user);
+  });
+
   it('recalcule les records après suppression de la séance du record', async () => {
     const workout = buildWorkout([{ exercise_id: bench, sets: [{ weight_kg: 100, reps: 1 }] }],
       { started_at: new Date(Date.now() - 1.5 * 86400000).toISOString() });

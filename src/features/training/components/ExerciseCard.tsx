@@ -73,6 +73,8 @@ export function ExerciseCard({ exercise, index, count, previous, bests }: Exerci
 
   const onToggle = (setId: string, fallback: Parameters<ReturnType<typeof store>['toggleSetComplete']>[2]) => {
     const completed = store().toggleSetComplete(exercise.id, setId, fallback);
+    // Valider une série pendant une pause relance la séance (retour n°24).
+    if (completed && store().workout?.pausedAt) store().resume();
     // Pas de ressenti RPE demandé pendant l'échauffement (retour n°19).
     if (completed && !exercise.isWarmup && usePreferences.getState().askRpe) askRpe(setId);
     if (completed && autoRest && rest > 0) {

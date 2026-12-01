@@ -10,7 +10,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { usePreferences } from '@/features/settings/preferences-store';
 import { useActiveWorkout } from '@/features/training/active-workout-store';
 import { exerciseName } from '@/features/training/api';
-import { formatDuration, formatVolume, isoWeekday } from '@/features/training/calc';
+import { activeElapsedSeconds, formatDuration, formatVolume, isoWeekday } from '@/features/training/calc';
 import { WeekStrip } from '@/features/training/components/WeekStrip';
 import { useLanguage, usePrograms, useTemplates, useTrainingStats, useWeekWorkouts } from '@/features/training/hooks';
 import { planFromProgramDay, planFromTemplate, useStartWorkout } from '@/features/training/start';
@@ -28,7 +28,7 @@ export default function TrainingScreen() {
   const { user } = useAuth();
   const startWorkout = useStartWorkout();
   const workout = useActiveWorkout((s) => s.workout);
-  const now = useNow(1000, !!workout);
+  const now = useNow(1000, !!workout && !workout.pausedAt);
   const templates = useTemplates();
   const programs = usePrograms();
   const stats = useTrainingStats(1);
@@ -79,9 +79,9 @@ export default function TrainingScreen() {
         {workout ? (
           <Card style={[styles.activeCard, { borderColor: colors.accent }]}>
             <View style={styles.rowBetween}>
-              <Pill label={t('training.inProgress')} tone="accent" />
+              <Pill label={workout.pausedAt ? t('workout.paused') : t('training.inProgress')} tone={workout.pausedAt ? 'neutral' : 'accent'} />
               <Text variant="statLarge" tabular>
-                {formatDuration((now - Date.parse(workout.startedAt)) / 1000)}
+                {formatDuration(activeElapsedSeconds(workout, now))}
               </Text>
             </View>
             <Text variant="title3" numberOfLines={1}>

@@ -1,6 +1,6 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
-import { ChevronDown, Dumbbell, Flame, Plus } from 'lucide-react-native';
+import { ChevronDown, Dumbbell, Flame, Pause, Play, Plus } from 'lucide-react-native';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, TextInput, View } from 'react-native';
@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, EmptyState, IconButton, Text, confirm, toast } from '@/components/ui';
 import { usePreferences } from '@/features/settings/preferences-store';
 import { useActiveWorkout } from '@/features/training/active-workout-store';
-import { formatDuration, formatVolume, workoutTotals } from '@/features/training/calc';
+import { activeElapsedSeconds, formatDuration, formatVolume, workoutTotals } from '@/features/training/calc';
 import { ExerciseCard } from '@/features/training/components/ExerciseCard';
 import { RestTimerBar } from '@/features/training/components/RestTimerBar';
 import { RpeSheet } from '@/features/training/components/RpeSheet';
@@ -29,7 +29,7 @@ export default function ActiveWorkoutScreen() {
   const rest = useActiveWorkout((s) => s.rest);
   const units = usePreferences((s) => s.units);
   const keepAwake = usePreferences((s) => s.keepScreenAwake);
-  const now = useNow(1000, !!workout);
+  const now = useNow(1000, !!workout && !workout.pausedAt);
   const exerciseIds = useMemo(() => [...new Set((workout?.exercises ?? []).map((e) => e.exerciseId))], [workout?.exercises]);
   const lastPerformance = useLastPerformance(exerciseIds);
   const bests = useKnownBests();
@@ -55,7 +55,19 @@ export default function ActiveWorkoutScreen() {
   const totals = workoutTotals(workout);
   const warmups = workout.exercises.filter((e) => e.isWarmup);
   const main = workout.exercises.filter((e) => !e.isWarmup);
-  const elapsed = (now - Date.parse(workout.startedAt)) / 1000;
+  // Chrono hors pauses (retour n°24).
+  const elapsed = activeElapsedSeconds(workout, now);
+  const paused = !!workout.pausedAt;
+
+  const togglePause = () => {
+    if (paused) {
+      useActiveWorkout.getState().resume();
+      return;
+    }
+    // La pause arrête aussi le repos en cours et sa notification.
+    void cancelRestEnd();
+    useActiveWorkout.getState().pause();
+  };
 
   const finish = async () => {
     if (countCompletedSets(workout) === 0) {
@@ -94,17 +106,35 @@ export default function ActiveWorkoutScreen() {
         <View style={styles.topBar}>
           <IconButton icon={ChevronDown} accessibilityLabel={t('workout.minimize')} onPress={close} />
           <View style={styles.timer}>
-            <Text variant="stat" tabular accessibilityLabel={`${t('workout.elapsed')} ${formatDuration(elapsed)}`}>
+            <Text variant="stat" tabular color={paused ? 'textTertiary' : 'text'} accessibilityLabel={`${t('workout.elapsed')} ${formatDuration(elapsed)}`}>
               {formatDuration(elapsed)}
             </Text>
             <Text variant="caption" color="textSecondary" tabular>
               {t('workout.progress', { done: totals.completedSets, total: totals.totalSets })} · {formatVolume(totals.volumeKg, units, i18n.language)}
             </Text>
           </View>
+          <IconButton
+            icon={paused ? Play : Pause}
+            accessibilityLabel={paused ? t('workout.resumeWorkout') : t('workout.pause')}
+            onPress={togglePause}
+            testID="workout-pause"
+          />
           <Button title={t('workout.finish')} size="sm" onPress={() => void finish()} />
         </View>
         <WorkoutProgressBar completedSets={totals.completedSets} totalSets={totals.totalSets} />
       </View>
+      {paused ? (
+        <View style={[styles.pausedBanner, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]} testID="workout-paused">
+          <Pause size={18} color={colors.textSecondary} />
+          <View style={styles.flex}>
+            <Text variant="subheadMedium">{t('workout.pausedTitle')}</Text>
+            <Text variant="caption" color="textSecondary">
+              {t('workout.pausedHint')}
+            </Text>
+          </View>
+          <Button title={t('workout.resumeWorkout')} icon={Play} size="sm" onPress={togglePause} />
+        </View>
+      ) : null}
 
       <KeyboardAwareScrollView
           // Les champs charge/répétitions restent visibles au-dessus du clavier.
@@ -198,4 +228,5 @@ const styles = StyleSheet.create({
   workoutNotes: { paddingHorizontal: 4, minHeight: 24 },
   block: { gap: 12 },
   blockHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
+  pausedBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
 });

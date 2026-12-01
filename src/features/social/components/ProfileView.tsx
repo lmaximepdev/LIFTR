@@ -26,6 +26,7 @@ import { useBlockMutation, useProfile, useProfileStats, useUserPosts } from '../
 import { FollowButton } from './FollowButton';
 import { PostCard } from './PostCard';
 import { ReportSheet } from './ReportSheet';
+import { MyProgress } from '@/features/body/components/MyProgress';
 
 export function ProfileView({ username, header }: { username: string; header?: ReactNode }) {
   const { t, i18n } = useTranslation();
@@ -36,7 +37,7 @@ export function ProfileView({ username, header }: { username: string; header?: R
   const data = profileQuery.data;
   const canView = !!data?.permissions.can_view_content && !data?.relationship.blocked_by_me;
   const stats = useProfileStats(data?.profile.id, canView);
-  const [tab, setTab] = useState<'posts' | 'workouts'>('posts');
+  const [tab, setTab] = useState<'posts' | 'workouts' | 'progress'>('posts');
   const startWorkout = useStartWorkout();
   const posts = useUserPosts(data?.profile.id, tab === 'workouts' ? 'workout' : undefined, canView);
   const blockMutation = useBlockMutation();
@@ -258,14 +259,17 @@ export function ProfileView({ username, header }: { username: string; header?: R
               options={[
                 { value: 'posts', label: t('publicProfile.tabPosts') },
                 { value: 'workouts', label: t('publicProfile.tabWorkouts') },
+                // Retour n°25 : ma progression (bilans, stats, records), visible seulement par moi.
+                ...(isMe ? [{ value: 'progress' as const, label: t('publicProfile.tabProgress') }] : []),
               ]}
             />
+            {isMe && tab === 'progress' ? <MyProgress /> : null}
             {isMe && tab === 'posts' ? (
               // Retour de test n°1 : publier directement depuis son profil, même sans publication.
               <Button title={t('post.composerTitle')} icon={PenSquare} variant="tinted" fullWidth onPress={() => router.push('/post/new')} />
             ) : null}
-            {posts.isLoading ? <LoadingView /> : null}
-            {!posts.isLoading && postList.length === 0 ? (
+            {tab !== 'progress' && posts.isLoading ? <LoadingView /> : null}
+            {tab !== 'progress' && !posts.isLoading && postList.length === 0 ? (
               <EmptyState
                 compact
                 icon={tab === 'workouts' && isMe ? Dumbbell : undefined}
@@ -274,10 +278,10 @@ export function ProfileView({ username, header }: { username: string; header?: R
                 onAction={tab === 'workouts' && isMe ? () => void startWorkout() : undefined}
               />
             ) : null}
-            {postList.map((post) => (
+            {tab !== 'progress' && postList.map((post) => (
               <PostCard key={post.id} post={post} />
             ))}
-            {posts.hasNextPage ? <Button title={t('common.more')} variant="secondary" loading={posts.isFetchingNextPage} onPress={() => void posts.fetchNextPage()} /> : null}
+            {tab !== 'progress' && posts.hasNextPage ? <Button title={t('common.more')} variant="secondary" loading={posts.isFetchingNextPage} onPress={() => void posts.fetchNextPage()} /> : null}
           </>
         )}
       </View>

@@ -1,4 +1,4 @@
-import { workoutTotals } from '@/features/training/calc';
+import { activeElapsedSeconds, pausedMsAt, workoutTotals } from '@/features/training/calc';
 import { useActiveWorkout } from '@/features/training/active-workout-store';
 import { buildSaveWorkoutPayload, countCompletedSets, hasIncompleteSets, resolveEndTime } from '@/features/training/payload';
 import type { ActiveWorkout } from '@/features/training/types';
@@ -188,5 +188,38 @@ describe('échauffement séparé (retour n°19)', () => {
     const payload = buildSaveWorkoutPayload(store().workout!, 'Séance');
     expect(payload.exercises[0]).toMatchObject({ is_warmup: true });
     expect(payload.exercises[0].sets[0].set_type).toBe('warmup');
+  });
+});
+
+describe('pause de la séance (retour n°24)', () => {
+  it('fige le chrono pendant la pause et exclut la pause de la durée envoyée', () => {
+    const start = Date.parse('2026-12-02T10:00:00Z');
+    store().start({ title: 'Push' });
+    useActiveWorkout.setState((s) => ({ workout: { ...s.workout!, startedAt: new Date(start).toISOString(), pausedAt: new Date(start + 20 * 60_000).toISOString(), pausedMs: 5 * 60_000 } }));
+    const w = store().workout!;
+    // 30 min après le départ : 5 min de pause passée + 10 min de pause en cours ⇒ 15 min actives.
+    expect(pausedMsAt(w, start + 30 * 60_000)).toBe(15 * 60_000);
+    expect(activeElapsedSeconds(w, start + 30 * 60_000)).toBe(15 * 60);
+    // En pause, le chrono n'avance pas.
+    expect(activeElapsedSeconds(w, start + 40 * 60_000)).toBe(15 * 60);
+
+    store().addExercises([bench], 90);
+    const ex = store().workout!.exercises[0];
+    store().updateSet(ex.id, ex.sets[0].id, { weightKg: 60, reps: 8 });
+    store().toggleSetComplete(ex.id, ex.sets[0].id);
+    const payload = buildSaveWorkoutPayload(store().workout!, 'Séance', new Date(start + 30 * 60_000));
+    expect(payload.paused_seconds).toBe(15 * 60);
+  });
+
+  it('pause puis reprise cumulent le temps de pause et arrêtent le repos', () => {
+    store().start({ title: 'Push' });
+    useActiveWorkout.setState({ rest: { endsAt: Date.now() + 60_000, durationSeconds: 60, exerciseId: 'x' } as never });
+    store().pause();
+    expect(store().workout!.pausedAt).not.toBeNull();
+    expect(store().rest).toBeNull();
+    store().pause(); // sans effet si déjà en pause
+    store().resume();
+    expect(store().workout!.pausedAt).toBeNull();
+    expect(store().workout!.pausedMs).toBeGreaterThanOrEqual(0);
   });
 });

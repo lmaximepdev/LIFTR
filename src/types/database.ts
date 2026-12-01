@@ -989,14 +989,14 @@ isOneToOne: false
                   ]
                 },"workouts": {
                   Row: {
-                    "client_created_at": string | null,"created_at": string,"duration_seconds": number | null,"ended_at": string,"exercise_count": number,"id": string,"muscle_groups": (Database["public"]['Enums']["muscle_group"])[],"notes": string | null,"program_day_id": string | null,"program_id": string | null,"started_at": string,"template_id": string | null,"timezone": string,"title": string,"total_reps": number,"total_sets": number,"total_volume_kg": number,"updated_at": string,"user_id": string
+                    "client_created_at": string | null,"created_at": string,"duration_seconds": number | null,"ended_at": string,"exercise_count": number,"id": string,"muscle_groups": (Database["public"]['Enums']["muscle_group"])[],"notes": string | null,"paused_seconds": number,"program_day_id": string | null,"program_id": string | null,"started_at": string,"template_id": string | null,"timezone": string,"title": string,"total_reps": number,"total_sets": number,"total_volume_kg": number,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_created_at"?: string | null,"created_at"?: string,"duration_seconds"?: never,"ended_at": string,"exercise_count"?: number,"id"?: string,"muscle_groups"?: (Database["public"]['Enums']["muscle_group"])[],"notes"?: string | null,"program_day_id"?: string | null,"program_id"?: string | null,"started_at": string,"template_id"?: string | null,"timezone"?: string,"title": string,"total_reps"?: number,"total_sets"?: number,"total_volume_kg"?: number,"updated_at"?: string,"user_id": string
+                    "client_created_at"?: string | null,"created_at"?: string,"duration_seconds"?: never,"ended_at": string,"exercise_count"?: number,"id"?: string,"muscle_groups"?: (Database["public"]['Enums']["muscle_group"])[],"notes"?: string | null,"paused_seconds"?: number,"program_day_id"?: string | null,"program_id"?: string | null,"started_at": string,"template_id"?: string | null,"timezone"?: string,"title": string,"total_reps"?: number,"total_sets"?: number,"total_volume_kg"?: number,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "client_created_at"?: string | null,"created_at"?: string,"duration_seconds"?: never,"ended_at"?: string,"exercise_count"?: number,"id"?: string,"muscle_groups"?: (Database["public"]['Enums']["muscle_group"])[],"notes"?: string | null,"program_day_id"?: string | null,"program_id"?: string | null,"started_at"?: string,"template_id"?: string | null,"timezone"?: string,"title"?: string,"total_reps"?: number,"total_sets"?: number,"total_volume_kg"?: number,"updated_at"?: string,"user_id"?: string
+                    "client_created_at"?: string | null,"created_at"?: string,"duration_seconds"?: never,"ended_at"?: string,"exercise_count"?: number,"id"?: string,"muscle_groups"?: (Database["public"]['Enums']["muscle_group"])[],"notes"?: string | null,"paused_seconds"?: number,"program_day_id"?: string | null,"program_id"?: string | null,"started_at"?: string,"template_id"?: string | null,"timezone"?: string,"title"?: string,"total_reps"?: number,"total_sets"?: number,"total_volume_kg"?: number,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

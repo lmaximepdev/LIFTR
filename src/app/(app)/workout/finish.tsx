@@ -11,7 +11,7 @@ import { MEDIA_LIMITS } from '@/constants/media';
 import { useAuth, useMySettings } from '@/features/auth/AuthProvider';
 import { usePreferences } from '@/features/settings/preferences-store';
 import { useActiveWorkout } from '@/features/training/active-workout-store';
-import { formatDurationShort, formatVolume, workoutTotals } from '@/features/training/calc';
+import { activeElapsedSeconds, formatDurationShort, formatVolume, workoutTotals } from '@/features/training/calc';
 import { buildSaveWorkoutPayload } from '@/features/training/payload';
 import { errorKey } from '@/lib/errors';
 import { uuid } from '@/lib/uuid';
@@ -42,7 +42,8 @@ export default function FinishWorkoutScreen() {
 
   if (!workout || !user) return null;
   const totals = workoutTotals(workout);
-  const duration = (now - Date.parse(workout.startedAt)) / 1000;
+  // Durée hors pauses (retour n°24).
+  const duration = activeElapsedSeconds(workout, now);
 
   const pickPhotos = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({

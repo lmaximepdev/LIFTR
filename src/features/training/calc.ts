@@ -106,6 +106,17 @@ export function workoutTotals(workout: Pick<ActiveWorkout, 'exercises'>): Workou
   return { completedSets, totalSets, volumeKg: Math.round(volumeKg * 100) / 100, reps };
 }
 
+/** Temps passé en pause jusqu'à `now` (pauses terminées + pause en cours), en ms. */
+export function pausedMsAt(workout: Pick<ActiveWorkout, 'pausedAt' | 'pausedMs'>, now: number): number {
+  const current = workout.pausedAt ? Math.max(0, now - Date.parse(workout.pausedAt)) : 0;
+  return Math.max(0, workout.pausedMs ?? 0) + current;
+}
+
+/** Durée active de la séance (hors pauses), en secondes (retour n°24). */
+export function activeElapsedSeconds(workout: Pick<ActiveWorkout, 'startedAt' | 'pausedAt' | 'pausedMs'>, now: number): number {
+  return Math.max(0, (now - Date.parse(workout.startedAt) - pausedMsAt(workout, now)) / 1000);
+}
+
 /** Avancement de la séance en pourcentage entier (séries validées / séries prévues), 0 si aucune série. */
 export function workoutProgressPercent(totals: Pick<WorkoutTotals, 'completedSets' | 'totalSets'>): number {
   if (totals.totalSets <= 0) return 0;

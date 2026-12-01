@@ -70,6 +70,10 @@ export interface ActiveWorkout {
   exercises: ActiveExercise[];
   /** Modification d'une séance déjà enregistrée (même identifiant ⇒ remplacement). */
   isEdit?: boolean;
+  /** Pause en cours depuis cette date (retour n°24). */
+  pausedAt?: string | null;
+  /** Temps total déjà passé en pause (ms), hors pause en cours. */
+  pausedMs?: number;
 }
 
 export interface RestTimerState {

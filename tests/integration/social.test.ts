@@ -84,6 +84,28 @@ describe('Réseau social', () => {
     expect(error).not.toBeNull();
   });
 
+  it('l’auteur modifie le texte et le titre de sa séance, personne d’autre (retour n°9)', async () => {
+    const { data: post } = await alice.client.from('posts').select('workout_id, edited_at').eq('id', alicePostId).single();
+    expect(post?.edited_at).toBeNull();
+    const edit = await alice.client.from('posts').update({ body: 'Bonne séance pecs 💪 (+2,5 kg)' }).eq('id', alicePostId).select('body, edited_at').single();
+    expect(edit.error).toBeNull();
+    expect(edit.data?.edited_at).not.toBeNull(); // mention « modifié »
+    const rename = await alice.client.from('workouts').update({ title: 'Push lourd' }).eq('id', post!.workout_id).select('title');
+    expect(rename.data).toEqual([{ title: 'Push lourd' }]);
+
+    // Un abonné ne peut rien modifier.
+    const hijack = await bob.client.from('posts').update({ body: 'piraté' }).eq('id', alicePostId).select('id');
+    expect(hijack.data ?? []).toHaveLength(0);
+    const hijackTitle = await bob.client.from('workouts').update({ title: 'piraté' }).eq('id', post!.workout_id).select('id');
+    expect(hijackTitle.data ?? []).toHaveLength(0);
+    // Compteurs et auteur restent protégés, même pour l'auteur.
+    const counters = await alice.client.from('posts').update({ like_count: 999 }).eq('id', alicePostId).select('id');
+    expect(counters.error).not.toBeNull();
+
+    const { data: seen } = await bob.client.from('posts').select('body, workout:workouts(title)').eq('id', alicePostId).single();
+    expect(seen).toMatchObject({ body: 'Bonne séance pecs 💪 (+2,5 kg)', workout: { title: 'Push lourd' } });
+  });
+
   it('respecte les publications réservées aux abonnés', async () => {
     const { data: postId } = await alice.client.rpc('create_post', {
       p_post: { type: 'text', body: 'Réservé à mes abonnés', visibility: 'followers' },

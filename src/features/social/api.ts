@@ -1,4 +1,4 @@
-import { unwrap } from '@/lib/errors';
+import { AppError, unwrap } from '@/lib/errors';
 import { supabase } from '@/services/supabase/client';
 import type { Database, Json } from '@/types/database';
 
@@ -146,7 +146,14 @@ export async function createPost(input: { id?: string; type: PostType; body?: st
 }
 
 export async function updatePost(id: string, patch: { body?: string | null; visibility?: Visibility }) {
-  unwrap(await supabase.from('posts').update(patch).eq('id', id).select('id'));
+  const rows = unwrap(await supabase.from('posts').update(patch).eq('id', id).select('id'));
+  if (rows.length === 0) throw new AppError('forbidden');
+}
+
+/** Titre de la séance liée à une publication (modifiable par son auteur uniquement : RLS). */
+export async function renameWorkout(workoutId: string, title: string) {
+  const rows = unwrap(await supabase.from('workouts').update({ title }).eq('id', workoutId).select('id'));
+  if (rows.length === 0) throw new AppError('forbidden');
 }
 
 export async function deletePost(id: string) {

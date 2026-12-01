@@ -183,3 +183,30 @@ export function useBlockMutation() {
     onSuccess: () => queryClient.invalidateQueries(),
   });
 }
+
+/**
+ * Modification d'une publication par son auteur (retour de test n°9) : texte,
+ * audience et, pour une séance, son titre. Le serveur n'autorise que ces champs.
+ */
+export function useEditPost() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { post: FeedPost; body: string | null; visibility: api.Visibility; workoutTitle?: string }) => {
+      const { post, body, visibility, workoutTitle } = input;
+      if (body !== post.body || visibility !== post.visibility) await api.updatePost(post.id, { body, visibility });
+      if (post.workout && workoutTitle !== undefined && workoutTitle !== post.workout.title) await api.renameWorkout(post.workout.id, workoutTitle);
+    },
+    onSuccess: (_data, { post, body, visibility, workoutTitle }) => {
+      const textChanged = body !== post.body;
+      patchPostInCaches(queryClient, post.id, (p) => ({
+        ...p,
+        body,
+        visibility,
+        edited_at: textChanged ? new Date().toISOString() : p.edited_at,
+        workout: p.workout && workoutTitle !== undefined ? { ...p.workout, title: workoutTitle } : p.workout,
+      }));
+      if (post.workout) void queryClient.invalidateQueries({ queryKey: queryKeys.workout(post.workout.id) });
+      void queryClient.invalidateQueries({ queryKey: ['workouts'] });
+    },
+  });
+}

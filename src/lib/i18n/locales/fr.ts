@@ -581,6 +581,18 @@ export const fr = {
       neck_cm: 'Cou',
     },
   },
+  disciplines: {
+    all: 'Toutes disciplines',
+    strength: 'Musculation',
+    cardio: 'Cardio',
+    bodyweight: 'Poids du corps',
+    functional: 'Cross-training',
+    olympic: 'Haltérophilie',
+    kettlebell: 'Kettlebell',
+    plyometrics: 'Pliométrie',
+    core: 'Gainage & abdos',
+    mobility: 'Mobilité & étirements',
+  },
   rpe: {
     title: 'Ressenti de la série',
     subtitle: '{{exercise}} · série {{set}} — note l’effort de 0 à 10',

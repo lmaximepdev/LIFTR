@@ -90,6 +90,7 @@ export default function ExerciseDetailScreen() {
           <Pill label={t(`muscles.${exercise.primaryMuscle}`)} tone="accent" />
           <Pill label={t(`equipment.${exercise.equipment}`)} />
           {exercise.mechanics ? <Pill label={t(`mechanics.${exercise.mechanics}`)} /> : null}
+          {exercise.discipline ? <Pill label={t(`disciplines.${exercise.discipline}`)} /> : null}
         </View>
       </View>
 

@@ -24,6 +24,7 @@ export function toExercise(row: ExerciseRow, lang: string): Exercise {
     equipment: row.equipment,
     trackingType: row.tracking_type,
     mechanics: (row.mechanics as Exercise['mechanics']) ?? null,
+    discipline: (row.discipline as Exercise['discipline']) ?? null,
     mediaPath: row.media_path,
     isArchived: row.is_archived,
   };

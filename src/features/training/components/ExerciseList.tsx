@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Chip, ChipScroller, EmptyState, ErrorState, LoadingView, Text } from '@/components/ui';
 import { useExerciseLibrary } from '@/features/training/hooks';
-import type { Exercise, MuscleGroup } from '@/features/training/types';
+import { DISCIPLINES, type Discipline, type Exercise, type MuscleGroup } from '@/features/training/types';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export const MAIN_MUSCLES: MuscleGroup[] = [
@@ -34,16 +34,18 @@ export function ExerciseList({ selectable, selected, onPress, header }: Exercise
   const library = useExerciseLibrary();
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<MuscleGroup | 'custom' | null>(null);
+  const [discipline, setDiscipline] = useState<Discipline | null>(null);
 
   const filtered = useMemo(() => {
     const q = normalize(query.trim());
     return library.exercises.filter((e) => {
       if (e.isArchived) return false;
       if (muscle === 'custom' && !e.ownerId) return false;
+      if (discipline && e.discipline !== discipline) return false;
       if (muscle && muscle !== 'custom' && e.primaryMuscle !== muscle && !e.secondaryMuscles.includes(muscle)) return false;
       return q === '' || normalize(e.name).includes(q);
     });
-  }, [library.exercises, query, muscle]);
+  }, [library.exercises, query, muscle, discipline]);
 
   if (library.isLoading) return <LoadingView />;
   if (library.error && library.exercises.length === 0) return <ErrorState error={library.error} onRetry={() => void library.refetch()} />;
@@ -68,6 +70,15 @@ export function ExerciseList({ selectable, selected, onPress, header }: Exercise
             </Pressable>
           ) : null}
         </View>
+      </View>
+      <View style={styles.chips}>
+        {/* Retour n°21 : filtre par discipline (musculation, cardio, mobilité…). */}
+        <ChipScroller>
+          <Chip label={t('disciplines.all')} selected={discipline === null} onPress={() => setDiscipline(null)} />
+          {DISCIPLINES.map((d) => (
+            <Chip key={d} label={t(`disciplines.${d}`)} selected={discipline === d} onPress={() => setDiscipline(discipline === d ? null : d)} />
+          ))}
+        </ChipScroller>
       </View>
       <View style={styles.chips}>
         <ChipScroller>

@@ -24,6 +24,8 @@ interface SetRowProps {
   onOpenMenu: () => void;
   /** Noter / modifier le ressenti (RPE) d'une série validée. */
   onEditRpe?: () => void;
+  /** Cardio : durée saisie en minutes (convertie en secondes), sinon en secondes. */
+  durationInMinutes?: boolean;
 }
 
 export function previousLabel(previous: PreviousSet | undefined, tracking: TrackingType, units: 'kg' | 'lb'): string {
@@ -36,7 +38,7 @@ export function previousLabel(previous: PreviousSet | undefined, tracking: Track
   return `${sign}${weight}×${previous.reps ?? '–'}`;
 }
 
-export const SetRow = memo(function SetRow({ set, label, tracking, units, previous, bests, onChange, onToggle, onOpenMenu, onEditRpe }: SetRowProps) {
+export const SetRow = memo(function SetRow({ set, label, tracking, units, previous, bests, onChange, onToggle, onOpenMenu, onEditRpe, durationInMinutes = false }: SetRowProps) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   const showWeight = tracking === 'weight_reps' || tracking === 'weighted_bodyweight' || tracking === 'assisted_bodyweight';
@@ -108,14 +110,26 @@ export const SetRow = memo(function SetRow({ set, label, tracking, units, previo
           maxLength={4}
         />
       ) : (
-        <NumericInput
-          value={set.durationSeconds}
-          onChange={(v) => onChange({ durationSeconds: v })}
-          placeholder={previous?.duration_seconds ? String(previous.duration_seconds) : 's'}
-          accessibilityLabel={`${t('workout.time')} (s), ${t('workout.set')} ${label}`}
-          completed={set.completed}
-          maxLength={5}
-        />
+        durationInMinutes ? (
+          <NumericInput
+            decimal
+            value={set.durationSeconds === null ? null : Math.round((set.durationSeconds / 60) * 100) / 100}
+            onChange={(v) => onChange({ durationSeconds: v === null ? null : Math.round(v * 60) })}
+            placeholder={previous?.duration_seconds ? String(Math.round((previous.duration_seconds / 60) * 10) / 10) : 'min'}
+            accessibilityLabel={`${t('workout.time')} (min), ${t('workout.set')} ${label}`}
+            completed={set.completed}
+            maxLength={5}
+          />
+        ) : (
+          <NumericInput
+            value={set.durationSeconds}
+            onChange={(v) => onChange({ durationSeconds: v })}
+            placeholder={previous?.duration_seconds ? String(previous.duration_seconds) : 's'}
+            accessibilityLabel={`${t('workout.time')} (s), ${t('workout.set')} ${label}`}
+            completed={set.completed}
+            maxLength={5}
+          />
+        )
       )}
       <Pressable
         accessibilityRole="checkbox"

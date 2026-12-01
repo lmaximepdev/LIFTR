@@ -19,9 +19,14 @@ export interface Exercise {
   equipment: Equipment;
   trackingType: TrackingType;
   mechanics: 'compound' | 'isolation' | null;
+  /** Discipline (bibliothèque système) : musculation, cardio, mobilité… (retour n°21). */
+  discipline: Discipline | null;
   mediaPath: string | null;
   isArchived: boolean;
 }
+
+export const DISCIPLINES = ['strength', 'cardio', 'bodyweight', 'functional', 'olympic', 'kettlebell', 'plyometrics', 'core', 'mobility'] as const;
+export type Discipline = (typeof DISCIPLINES)[number];
 
 export interface ActiveSet {
   id: string;

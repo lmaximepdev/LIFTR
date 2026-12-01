@@ -49,6 +49,8 @@ export function ExerciseCard({ exercise, index, count, previous, bests }: Exerci
   const [setMenu, setSetMenu] = useState<string | null>(null);
   // Échauffement : séries simplement numérotées (elles sont toutes des séries d'échauffement).
   const labels = exercise.isWarmup ? exercise.sets.map((_, i) => String(i + 1)) : setLabels(exercise.sets, t);
+  // Cardio (course, vélo, rameur…) : durée saisie en minutes (retour n°21).
+  const cardio = exercise.trackingType === 'duration' && exercise.primaryMuscle === 'cardio';
   const rest = exercise.restSeconds ?? defaultRest;
   const showWeight = exercise.trackingType !== 'reps_only' && exercise.trackingType !== 'duration';
   const weightHeader =
@@ -143,7 +145,7 @@ export function ExerciseCard({ exercise, index, count, previous, bests }: Exerci
           </Text>
         ) : null}
         <Text variant="caption" color="textTertiary" style={styles.colInput} numberOfLines={1}>
-          {exercise.trackingType === 'duration' ? `${t('workout.time')} (s)` : t('workout.reps')}
+          {exercise.trackingType === 'duration' ? `${t('workout.time')} (${cardio ? 'min' : 's'})` : t('workout.reps')}
         </Text>
         <View style={styles.colCheck} />
       </View>
@@ -161,6 +163,7 @@ export function ExerciseCard({ exercise, index, count, previous, bests }: Exerci
           onToggle={(fallback) => onToggle(set.id, fallback)}
           onEditRpe={exercise.isWarmup ? undefined : () => askRpe(set.id)}
           onOpenMenu={() => setSetMenu(set.id)}
+          durationInMinutes={cardio}
         />
       ))}
 

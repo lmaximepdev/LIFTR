@@ -96,7 +96,7 @@ async function main() {
   check('profil créé par le serveur à l’inscription', profile.data?.username === a.username, profile.error?.message);
 
   const library = await a.client.from('exercises').select('id', { count: 'exact', head: true }).is('owner_id', null);
-  check('bibliothèque de 91 exercices', library.count === 91, String(library.count));
+  check('bibliothèque de 201 exercices', library.count === 201, String(library.count));
 
   // --- Entraînement ---------------------------------------------------------
   const bench = (await a.client.from('exercises').select('id').eq('slug', 'barbell_bench_press').single()).data.id;

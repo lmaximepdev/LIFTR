@@ -583,6 +583,18 @@ export const en: TranslationShape = {
       neck_cm: 'Neck',
     },
   },
+  disciplines: {
+    all: 'All disciplines',
+    strength: 'Strength',
+    cardio: 'Cardio',
+    bodyweight: 'Bodyweight',
+    functional: 'Functional training',
+    olympic: 'Olympic lifting',
+    kettlebell: 'Kettlebell',
+    plyometrics: 'Plyometrics',
+    core: 'Core',
+    mobility: 'Mobility & stretching',
+  },
   rpe: {
     title: 'How did the set feel?',
     subtitle: '{{exercise}} · set {{set}} — rate the effort from 0 to 10',

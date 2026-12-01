@@ -82,7 +82,8 @@
         {
           "microphonePermission": "LIFTR utilise le micro pour enregistrer tes messages vocaux et le son de tes vidéos d'entraînement."
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

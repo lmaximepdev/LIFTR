@@ -52,7 +52,7 @@ Principe directeur : **l'application mobile n'est jamais digne de confiance**. T
 
 ## 5. Ce que les tests vérifient
 
-Les 93 tests d'intégration s'exécutent contre une vraie instance Supabase (Auth, Postgres, Storage) :
+Les 100 tests d'intégration s'exécutent contre une vraie instance Supabase (Auth, Postgres, Storage) :
 
 - un inconnu ne voit ni les publications privées, ni les comptes privés, ni les séances non partagées ;
 - un utilisateur ne peut modifier ni les données ni les compteurs d'un autre ;

@@ -71,7 +71,9 @@ function workout(exerciseId, sets, ago) {
         id: randomUUID(),
         exercise_id: exerciseId,
         rest_seconds: 120,
-        sets: sets.map(([weight_kg, reps]) => ({ id: randomUUID(), set_type: 'normal', weight_kg, reps, completed_at: ended })),
+        sets: sets.map(([weight_kg, reps, rpe]) => ({
+          id: randomUUID(), set_type: 'normal', weight_kg, reps, completed_at: ended, ...(rpe === undefined ? {} : { rpe }),
+        })),
       },
     ],
   };
@@ -145,6 +147,15 @@ async function main() {
   const relationship = await b.client.rpc('request_coaching', { p_coach_id: a.id, p_message: 'Vérification' });
   const accepted = await a.client.rpc('respond_coaching_request', { p_relationship_id: relationship.data, p_accept: true });
   check('demande de coaching acceptée', !relationship.error && !accepted.error, relationship.error?.message ?? accepted.error?.message);
+  // Ressenti (RPE) de 0 à 10 noté par l'élève, lu par son coach (retour n°13).
+  const felt = workout(bench, [[40, 10, 0], [80, 8, 8.5]], 0);
+  const feltSave = await b.client.rpc('save_workout', { p_workout: felt });
+  const coachSets = await a.client.from('workout_sets').select('rpe').eq('workout_id', felt.id).order('position');
+  check('le coach lit le ressenti RPE (0–10) des séries de son élève',
+    !feltSave.error && JSON.stringify((coachSets.data ?? []).map((s) => Number(s.rpe))) === '[0,8.5]',
+    feltSave.error?.message ?? coachSets.error?.message ?? JSON.stringify(coachSets.data));
+  const tooHard = await b.client.rpc('save_workout', { p_workout: workout(bench, [[80, 8, 11]], 0) });
+  check('RPE hors de 0–10 refusé par le serveur', !!tooHard.error);
   const submissionId = randomUUID();
   const videoPath = `${b.id}/${submissionId}/video.mp4`;
   const video = await b.client.storage.from('coach-videos').upload(videoPath, mp4(), { contentType: 'video/mp4' });

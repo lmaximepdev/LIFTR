@@ -11,7 +11,7 @@ Application mobile (iOS + Android, une seule base de code) qui réunit **le suiv
 
 | Domaine | Contenu |
 |---|---|
-| Entraînement | Séance en cours hors-ligne (survit à la fermeture de l'app), saisie rapide des séries, chronomètre de repos, performances précédentes, records détectés en direct puis confirmés par le serveur, 1RM **estimé** (Epley, 1–12 reps), historique filtrable, fiche exercice avec schéma musculaire et graphiques, statistiques, routines, programmes hebdomadaires, 91 exercices FR/EN + exercices personnalisés, kg/lb |
+| Entraînement | Séance en cours hors-ligne (survit à la fermeture de l'app), saisie rapide des séries, ressenti **RPE 0–10** par série (visible par le coach), chronomètre de repos, performances précédentes, records détectés en direct puis confirmés par le serveur, 1RM **estimé** (Epley, 1–12 reps), historique filtrable, fiche exercice avec schéma musculaire et graphiques, statistiques, routines, programmes hebdomadaires, 91 exercices FR/EN + exercices personnalisés, kg/lb |
 | Social | Fil des abonnements (pagination par curseur), publications (séance, record, photo, vidéo, texte) avec audience public/abonnés/privé, likes, commentaires et réponses, enregistrements, Explorer (récent, populaire, recherche de personnes et de publications), profils publics, comptes privés et demandes d'abonnement, comparaison consentie, centre d'activité |
 | Coaching | Profil coach (spécialités, certifications), demandes/invitations consenties des deux côtés, partage choisi par l'élève (séances, records, mesures), programmes attribués (copie personnalisée), vidéos privées avec retours horodatés, fin de relation = fin d'accès immédiate |
 | Communauté | Challenges officiels (générés par le serveur) et entre amis, progression calculée côté serveur, classements respectant la confidentialité, 21 badges |
@@ -48,7 +48,7 @@ npx supabase start          # base, auth, stockage, temps réel (Docker)
 npx supabase status         # affiche l'URL de l'API et la clé « Publishable »
 ```
 
-Les 13 migrations (schéma, RLS, fonctions, bibliothèque d'exercices, badges, privilèges explicites de l'API) sont appliquées automatiquement.
+Les 14 migrations (schéma, RLS, fonctions, bibliothèque d'exercices, badges, privilèges explicites de l'API, messagerie) sont appliquées automatiquement.
 
 ### 3. Configurer l'application
 
@@ -91,8 +91,8 @@ npm run export:check        # compile les bundles iOS et Android
 
 | Suite | Contenu |
 |---|---|
-| Unitaires (77) | Calculs (conversions kg/lb, 1RM, volumes, records en direct), séance en cours, construction de l'envoi, file de synchronisation hors-ligne (réessais, refus conservés, rejeu idempotent), client d'upload reprenable TUS, traduction des erreurs, composants (bouton, saisie numérique, état vide) |
-| Intégration (92) | Inscription, connexion, profils, pseudo unique ; séance, séries, records recalculés ; publication, like, commentaire, abonnement, compte privé, blocage, limitation de débit ; coaching : accès vidéo **autorisé** pour le coach actif, **refusé** à un inconnu, à un autre coach, par URL publique et après la fin de la relation ; upload reprenable réel de 7 Mo avec reprise ; export et suppression RGPD ; challenges et badges |
+| Unitaires (80) | Calculs (conversions kg/lb, 1RM, volumes, records en direct), séance en cours, construction de l'envoi, file de synchronisation hors-ligne (réessais, refus conservés, rejeu idempotent), client d'upload reprenable TUS, traduction des erreurs, composants (bouton, saisie numérique, état vide) |
+| Intégration (93) | Inscription, connexion, profils, pseudo unique ; séance, séries, records recalculés ; publication, like, commentaire, abonnement, compte privé, blocage, limitation de débit ; coaching : accès vidéo **autorisé** pour le coach actif, **refusé** à un inconnu, à un autre coach, par URL publique et après la fin de la relation ; upload reprenable réel de 7 Mo avec reprise ; export et suppression RGPD ; challenges et badges |
 
 ---
 

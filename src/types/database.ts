@@ -227,6 +227,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"conversation_reads": {
+                  Row: {
+                    "conversation_id": string,"last_read_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation_id": string,"last_read_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "conversation_id"?: string,"last_read_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversation_reads_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversation_reads_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"conversations": {
+                  Row: {
+                    "created_at": string,"id": string,"last_message_at": string | null,"last_message_preview": string | null,"last_sender_id": string | null,"user_a": string,"user_b": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"last_message_at"?: string | null,"last_message_preview"?: string | null,"last_sender_id"?: string | null,"user_a": string,"user_b": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"last_message_at"?: string | null,"last_message_preview"?: string | null,"last_sender_id"?: string | null,"user_a"?: string,"user_b"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversations_last_sender_id_fkey"
+      columns: ["last_sender_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversations_user_a_fkey"
+      columns: ["user_a"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversations_user_b_fkey"
+      columns: ["user_b"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"exercises": {
                   Row: {
                     "created_at": string,"description": string | null,"equipment": Database["public"]['Enums']["equipment_type"],"id": string,"instructions": (string)[],"is_archived": boolean,"mechanics": string | null,"media_path": string | null,"name": string,"owner_id": string | null,"primary_muscle": Database["public"]['Enums']["muscle_group"],"secondary_muscles": (Database["public"]['Enums']["muscle_group"])[],"slug": string | null,"tracking_type": Database["public"]['Enums']["tracking_type"],"translations": NonNullable<Json>,"updated_at": string
@@ -314,6 +372,32 @@ isOneToOne: false
                     {
       foreignKeyName: "media_assets_owner_id_fkey"
       columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"messages": {
+                  Row: {
+                    "body": string,"conversation_id": string,"created_at": string,"id": string,"sender_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"conversation_id": string,"created_at"?: string,"id"?: string,"sender_id": string
+                  }
+                  Update: {
+                    "body"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: string,"sender_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "messages_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_sender_id_fkey"
+      columns: ["sender_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -719,14 +803,14 @@ isOneToOne: false
                   ]
                 },"user_settings": {
                   Row: {
-                    "allow_comparisons": boolean,"body_metrics_visibility": Database["public"]['Enums']["visibility"],"created_at": string,"default_post_visibility": Database["public"]['Enums']["visibility"],"discoverable": boolean,"locale": string | null,"push_preferences": NonNullable<Json>,"records_visibility": Database["public"]['Enums']["visibility"],"theme": string,"units": string,"updated_at": string,"user_id": string,"workouts_visibility": Database["public"]['Enums']["visibility"]
+                    "allow_comparisons": boolean,"body_metrics_visibility": Database["public"]['Enums']["visibility"],"created_at": string,"default_post_visibility": Database["public"]['Enums']["visibility"],"discoverable": boolean,"locale": string | null,"messages_from": string,"push_preferences": NonNullable<Json>,"records_visibility": Database["public"]['Enums']["visibility"],"theme": string,"units": string,"updated_at": string,"user_id": string,"workouts_visibility": Database["public"]['Enums']["visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "allow_comparisons"?: boolean,"body_metrics_visibility"?: Database["public"]['Enums']["visibility"],"created_at"?: string,"default_post_visibility"?: Database["public"]['Enums']["visibility"],"discoverable"?: boolean,"locale"?: string | null,"push_preferences"?: NonNullable<Json>,"records_visibility"?: Database["public"]['Enums']["visibility"],"theme"?: string,"units"?: string,"updated_at"?: string,"user_id": string,"workouts_visibility"?: Database["public"]['Enums']["visibility"]
+                    "allow_comparisons"?: boolean,"body_metrics_visibility"?: Database["public"]['Enums']["visibility"],"created_at"?: string,"default_post_visibility"?: Database["public"]['Enums']["visibility"],"discoverable"?: boolean,"locale"?: string | null,"messages_from"?: string,"push_preferences"?: NonNullable<Json>,"records_visibility"?: Database["public"]['Enums']["visibility"],"theme"?: string,"units"?: string,"updated_at"?: string,"user_id": string,"workouts_visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Update: {
-                    "allow_comparisons"?: boolean,"body_metrics_visibility"?: Database["public"]['Enums']["visibility"],"created_at"?: string,"default_post_visibility"?: Database["public"]['Enums']["visibility"],"discoverable"?: boolean,"locale"?: string | null,"push_preferences"?: NonNullable<Json>,"records_visibility"?: Database["public"]['Enums']["visibility"],"theme"?: string,"units"?: string,"updated_at"?: string,"user_id"?: string,"workouts_visibility"?: Database["public"]['Enums']["visibility"]
+                    "allow_comparisons"?: boolean,"body_metrics_visibility"?: Database["public"]['Enums']["visibility"],"created_at"?: string,"default_post_visibility"?: Database["public"]['Enums']["visibility"],"discoverable"?: boolean,"locale"?: string | null,"messages_from"?: string,"push_preferences"?: NonNullable<Json>,"records_visibility"?: Database["public"]['Enums']["visibility"],"theme"?: string,"units"?: string,"updated_at"?: string,"user_id"?: string,"workouts_visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Relationships: [
                     {
@@ -949,6 +1033,9 @@ isOneToOne: false
           Functions: {
             "assign_program":
 { Args: { "p_program_id": string,"p_start_date"?: string,"p_student_id": string }; Returns: string
+                           },
+"can_message_user":
+{ Args: { "p_user_id": string }; Returns: boolean
                            },
 "compare_with_user":
 { Args: { "p_other": string }; Returns: Json
@@ -1189,6 +1276,9 @@ isOneToOne: false
 "liked_by_me":
 { Args: { "": Database["public"]['Tables']["posts"]['Row'] }; Returns: { error: true } & "the function public.liked_by_me with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
                            },
+"mark_conversation_read":
+{ Args: { "p_conversation_id": string }; Returns: undefined
+                           },
 "mark_notifications_read":
 { Args: { "p_ids"?: (string)[] }; Returns: number
                            },
@@ -1281,6 +1371,9 @@ isOneToOne: false
       } },
 "set_program_status":
 { Args: { "p_program_id": string,"p_status": Database["public"]['Enums']["program_status"] }; Returns: undefined
+                           },
+"start_conversation":
+{ Args: { "p_user_id": string }; Returns: string
                            },
 "unread_notifications_count":
 { Args: Record<PropertyKey, never>; Returns: number

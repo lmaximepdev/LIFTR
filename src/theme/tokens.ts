@@ -58,6 +58,9 @@ export interface ThemeColors {
   chartSeries: string;
   chartSeriesWash: string;
   chartGrid: string;
+  /** Mannequin des muscles : silhouette et muscles secondaires (lisibles sur une carte). */
+  bodySilhouette: string;
+  muscleSecondary: string;
 }
 
 export const darkColors: ThemeColors = {
@@ -89,6 +92,8 @@ export const darkColors: ThemeColors = {
   chartSeries: '#7FB012',
   chartSeriesWash: 'rgba(127, 176, 18, 0.10)',
   chartGrid: '#23272E',
+  bodySilhouette: '#2C313B',
+  muscleSecondary: 'rgba(197, 242, 58, 0.40)',
 };
 
 export const lightColors: ThemeColors = {
@@ -120,6 +125,8 @@ export const lightColors: ThemeColors = {
   chartSeries: '#4C7A00',
   chartSeriesWash: 'rgba(76, 122, 0, 0.10)',
   chartGrid: '#E3E6EB',
+  bodySilhouette: '#CBD1DA',
+  muscleSecondary: 'rgba(76, 122, 0, 0.42)',
 };
 
 export const spacing = {

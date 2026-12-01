@@ -84,7 +84,8 @@ function Figure({ map, primary, secondary, base, primaryColor, secondaryColor }:
 
 export function MuscleMap({ primary, secondary, labels }: { primary: MuscleGroup; secondary: MuscleGroup[]; labels: { front: string; back: string } }) {
   const { colors } = useTheme();
-  const props = { primary, secondary, base: colors.surfaceElevated, primaryColor: colors.chartSeries, secondaryColor: colors.accentMuted };
+  // Couleurs dédiées : en thème clair, la silhouette « surfaceElevated » était blanche sur une carte blanche (retour n°22).
+  const props = { primary, secondary, base: colors.bodySilhouette, primaryColor: colors.chartSeries, secondaryColor: colors.muscleSecondary };
   return (
     <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={styles.figure}>

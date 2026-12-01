@@ -272,6 +272,7 @@ export const fr = {
     elapsed: 'Durée',
     volume: 'Volume',
     progress: '{{done}}/{{total}} séries',
+    progressLabel: 'Avancement de la séance',
     removeExercise: 'Retirer l’exercice',
     replaceExercise: 'Remplacer l’exercice',
     moveUp: 'Monter',

@@ -14,6 +14,7 @@ import { formatDuration, formatVolume, workoutTotals } from '@/features/training
 import { ExerciseCard } from '@/features/training/components/ExerciseCard';
 import { RestTimerBar } from '@/features/training/components/RestTimerBar';
 import { RpeSheet } from '@/features/training/components/RpeSheet';
+import { WorkoutProgressBar } from '@/features/training/components/WorkoutProgressBar';
 import { useKnownBests, useLastPerformance } from '@/features/training/hooks';
 import { countCompletedSets, hasIncompleteSets } from '@/features/training/payload';
 import { useNow } from '@/hooks/useNow';
@@ -87,17 +88,20 @@ export default function ActiveWorkoutScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.background }]}>
-      <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
-        <IconButton icon={ChevronDown} accessibilityLabel={t('workout.minimize')} onPress={close} />
-        <View style={styles.timer}>
-          <Text variant="stat" tabular accessibilityLabel={`${t('workout.elapsed')} ${formatDuration(elapsed)}`}>
-            {formatDuration(elapsed)}
-          </Text>
-          <Text variant="caption" color="textSecondary" tabular>
-            {t('workout.progress', { done: totals.completedSets, total: totals.totalSets })} · {formatVolume(totals.volumeKg, units, i18n.language)}
-          </Text>
+      <View style={[styles.header, { borderBottomColor: colors.border }]}>
+        <View style={styles.topBar}>
+          <IconButton icon={ChevronDown} accessibilityLabel={t('workout.minimize')} onPress={close} />
+          <View style={styles.timer}>
+            <Text variant="stat" tabular accessibilityLabel={`${t('workout.elapsed')} ${formatDuration(elapsed)}`}>
+              {formatDuration(elapsed)}
+            </Text>
+            <Text variant="caption" color="textSecondary" tabular>
+              {t('workout.progress', { done: totals.completedSets, total: totals.totalSets })} · {formatVolume(totals.volumeKg, units, i18n.language)}
+            </Text>
+          </View>
+          <Button title={t('workout.finish')} size="sm" onPress={() => void finish()} />
         </View>
-        <Button title={t('workout.finish')} size="sm" onPress={() => void finish()} />
+        <WorkoutProgressBar completedSets={totals.completedSets} totalSets={totals.totalSets} />
       </View>
 
       <KeyboardAwareScrollView
@@ -152,7 +156,8 @@ export default function ActiveWorkoutScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  header: { paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 },
   timer: { flex: 1, alignItems: 'center' },
   content: { padding: 12, gap: 14, width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' },
   title: { paddingHorizontal: 4, paddingVertical: 4 },

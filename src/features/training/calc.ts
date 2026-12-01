@@ -104,6 +104,12 @@ export function workoutTotals(workout: Pick<ActiveWorkout, 'exercises'>): Workou
   return { completedSets, totalSets, volumeKg: Math.round(volumeKg * 100) / 100, reps };
 }
 
+/** Avancement de la séance en pourcentage entier (séries validées / séries prévues), 0 si aucune série. */
+export function workoutProgressPercent(totals: Pick<WorkoutTotals, 'completedSets' | 'totalSets'>): number {
+  if (totals.totalSets <= 0) return 0;
+  return Math.min(100, Math.round((totals.completedSets / totals.totalSets) * 100));
+}
+
 /** Une série est-elle exploitable (valeurs minimales selon le type de suivi) ? */
 export function isSetLoggable(set: Pick<ActiveSet, 'weightKg' | 'reps' | 'durationSeconds'>, tracking: TrackingType): boolean {
   if (tracking === 'duration') return (set.durationSeconds ?? 0) > 0;

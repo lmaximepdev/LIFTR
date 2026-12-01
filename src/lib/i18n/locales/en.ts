@@ -274,6 +274,7 @@ export const en: TranslationShape = {
     elapsed: 'Duration',
     volume: 'Volume',
     progress: '{{done}}/{{total}} sets',
+    progressLabel: 'Workout progress',
     removeExercise: 'Remove exercise',
     replaceExercise: 'Replace exercise',
     moveUp: 'Move up',

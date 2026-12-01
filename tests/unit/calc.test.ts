@@ -1,19 +1,4 @@
-import {
-  KG_PER_LB,
-  defaultWorkoutTitleKey,
-  estimateOneRepMax,
-  formatDuration,
-  formatVolume,
-  formatWeight,
-  fromDisplayWeight,
-  isLivePersonalRecord,
-  isSetLoggable,
-  isoWeekday,
-  parseDecimal,
-  parseInteger,
-  toDisplayWeight,
-  workoutTotals,
-} from '@/features/training/calc';
+import { KG_PER_LB, defaultWorkoutTitleKey, estimateOneRepMax, formatDuration, formatVolume, formatWeight, fromDisplayWeight, isLivePersonalRecord, isSetLoggable, isoWeekday, parseDecimal, parseInteger, toDisplayWeight, workoutTotals, workoutProgressPercent } from '@/features/training/calc';
 import { niceDomain } from '@/components/charts/scale';
 
 describe('conversions kg / lb', () => {
@@ -128,5 +113,18 @@ describe('utilitaires', () => {
   it('calcule des graduations propres pour les graphiques', () => {
     expect(niceDomain([0, 1830], { zeroBased: true, ticks: 3 })).toEqual({ min: 0, max: 2000, ticks: [0, 1000, 2000] });
     expect(niceDomain([97, 112], { ticks: 4 }).ticks[0]).toBeLessThanOrEqual(97);
+  });
+});
+
+describe('workoutProgressPercent (barre d’avancement, retour n°20)', () => {
+  it('arrondit au pourcentage entier', () => {
+    expect(workoutProgressPercent({ completedSets: 0, totalSets: 9 })).toBe(0);
+    expect(workoutProgressPercent({ completedSets: 3, totalSets: 9 })).toBe(33);
+    expect(workoutProgressPercent({ completedSets: 5, totalSets: 9 })).toBe(56);
+    expect(workoutProgressPercent({ completedSets: 9, totalSets: 9 })).toBe(100);
+  });
+  it('vaut 0 sans série et ne dépasse jamais 100', () => {
+    expect(workoutProgressPercent({ completedSets: 0, totalSets: 0 })).toBe(0);
+    expect(workoutProgressPercent({ completedSets: 4, totalSets: 3 })).toBe(100);
   });
 });

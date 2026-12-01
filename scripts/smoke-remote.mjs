@@ -109,6 +109,15 @@ async function main() {
   await a.client.rpc('save_workout', { p_workout: heavier });
   const count = await a.client.from('workouts').select('id', { count: 'exact', head: true }).eq('user_id', a.id);
   check('renvoi d’une séance sans doublon (hors-ligne)', count.count === 2, `${count.count} séances`);
+  // Échauffement séparé (retour 19) : exclu du volume et des totaux.
+  const warm = workout(bench, [[40, 15]], 0);
+  warm.exercises[0].is_warmup = true;
+  warm.exercises.push({ ...workout(bench, [[60, 5]], 0).exercises[0] });
+  const warmSave = await a.client.rpc('save_workout', { p_workout: warm });
+  const warmTotals = await a.client.from('workouts').select('total_volume_kg, total_sets, exercise_count').eq('id', warm.id).single();
+  check('échauffement exclu du volume et des totaux',
+    !warmSave.error && Number(warmTotals.data?.total_volume_kg) === 300 && warmTotals.data?.total_sets === 1 && warmTotals.data?.exercise_count === 1,
+    warmSave.error?.message ?? JSON.stringify(warmTotals.data));
 
   // --- Social ---------------------------------------------------------------
   const post = await a.client.rpc('create_post', { p_post: { type: 'workout', workout_id: heavier.id, body: 'Vérification', visibility: 'public' } });

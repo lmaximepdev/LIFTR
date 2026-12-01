@@ -1,23 +1,22 @@
+import { format } from 'date-fns';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
-import { Ban, Bookmark, Dumbbell, Ellipsis, Flag, Heart, Lock, MessageCircle, Share2, Timer, Trash2, Trophy, Users } from 'lucide-react-native';
+import { Ban, Bookmark, Ellipsis, Flag, Heart, Lock, MessageCircle, Share2, Trash2, Trophy, Users } from 'lucide-react-native';
 import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { ActionSheet, Avatar, Card, IconButton, Pill, Text, confirm, toast, triggerHaptic, type SheetAction } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { usePreferences } from '@/features/settings/preferences-store';
-import { exerciseName } from '@/features/training/api';
-import { formatDurationShort, formatVolume, formatWeight } from '@/features/training/calc';
-import { useLanguage } from '@/features/training/hooks';
-import { relativeTime } from '@/lib/dates';
+import { dateLocale, relativeTime } from '@/lib/dates';
 import { errorKey } from '@/lib/errors';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import type { FeedPost } from '../api';
 import { useBlockMutation, useDeletePost, useToggleLike, useToggleSave } from '../hooks';
+import { activityDay } from '../workout-summary';
 import { PostMedia } from './PostMedia';
+import { WorkoutSummary } from './WorkoutSummary';
 import { ReportSheet } from './ReportSheet';
 
 interface PostCardProps {
@@ -28,10 +27,8 @@ interface PostCardProps {
 
 export const PostCard = memo(function PostCard({ post, detail }: PostCardProps) {
   const { t, i18n } = useTranslation();
-  const { colors, radius } = useTheme();
+  const { colors } = useTheme();
   const { user } = useAuth();
-  const lang = useLanguage();
-  const units = usePreferences((s) => s.units);
   const toggleLike = useToggleLike();
   const toggleSave = useToggleSave();
   const deletePost = useDeletePost();
@@ -45,6 +42,15 @@ export const PostCard = memo(function PostCard({ post, detail }: PostCardProps) 
   const assets = useMemo(() => media.map((m) => m.asset!), [media]);
 
   const open = () => router.push(`/post/${post.id}`);
+  const activityDateText = (iso: string) => {
+    const date = new Date(iso);
+    const locale = dateLocale(i18n.language);
+    const time = format(date, 'p', { locale });
+    const day = activityDay(iso);
+    if (day === 'today') return t('post.dateToday', { time });
+    if (day === 'yesterday') return t('post.dateYesterday', { time });
+    return t('post.dateFull', { date: format(date, 'PPP', { locale }), time });
+  };
   const openProfile = () => author && router.push(`/user/${author.username}`);
   const newRecords = Number((post.metadata as { new_records?: number })?.new_records ?? 0);
 
@@ -99,8 +105,10 @@ export const PostCard = memo(function PostCard({ post, detail }: PostCardProps) 
               {author?.is_coach ? <Pill label={t('profile.coachBadge')} tone="accent" /> : null}
             </View>
             <View style={styles.nameRow}>
-              <Text variant="footnote" color="textSecondary" numberOfLines={1}>
-                @{author?.username} · {relativeTime(post.created_at, i18n.language)}
+              <Text variant="footnote" color="textSecondary" numberOfLines={1} style={styles.shrink}>
+                {post.workout
+                  ? `${activityDateText(post.workout.started_at)} · ${t('post.strengthTraining')}`
+                  : `@${author?.username} · ${relativeTime(post.created_at, i18n.language)}`}
                 {post.edited_at ? ` · ${t('post.edited')}` : ''}
               </Text>
               {post.visibility === 'followers' ? <Users size={12} color={colors.textTertiary} /> : null}
@@ -112,59 +120,21 @@ export const PostCard = memo(function PostCard({ post, detail }: PostCardProps) 
       </View>
 
       <Pressable accessibilityRole={detail ? undefined : 'button'} onPress={detail ? undefined : open} disabled={detail} style={styles.body}>
-        <View style={styles.badges}>
-          <Pill label={t(`post.types.${post.type}`)} icon={post.type === 'workout' ? Dumbbell : post.type === 'personal_record' ? Trophy : undefined} />
-          {newRecords > 0 ? <Pill label={t('records.newRecords', { count: newRecords })} tone="record" icon={Trophy} /> : null}
-        </View>
-        {post.body ? (
-          <Text variant="body" numberOfLines={detail ? undefined : 6}>
-            {post.body}
-          </Text>
-        ) : null}
-
         {post.workout ? (
-          <View style={[styles.workout, { backgroundColor: colors.surfaceElevated, borderRadius: radius.md }]}>
-            <Text variant="title3" numberOfLines={1}>
-              {post.workout.title}
-            </Text>
-            <View style={styles.workoutStats}>
-              <View style={styles.stat}>
-                <Timer size={14} color={colors.textSecondary} />
-                <Text variant="subheadMedium" tabular>
-                  {formatDurationShort(post.workout.duration_seconds)}
-                </Text>
-              </View>
-              <Text variant="subheadMedium" tabular>
-                {formatVolume(post.workout.total_volume_kg, units, i18n.language)}
-              </Text>
-              <Text variant="subheadMedium" tabular>
-                {t('units.sets', { count: post.workout.total_sets })}
-              </Text>
+          <WorkoutSummary workout={post.workout} caption={post.body} detail={detail} />
+        ) : (
+          <>
+            <View style={styles.badges}>
+              <Pill label={t(`post.types.${post.type}`)} icon={post.type === 'personal_record' ? Trophy : undefined} />
+              {newRecords > 0 ? <Pill label={t('records.newRecords', { count: newRecords })} tone="record" icon={Trophy} /> : null}
             </View>
-            {[...post.workout.workout_exercises]
-              .sort((a, b) => a.position - b.position)
-              .slice(0, 3)
-              .map((we) =>
-                we.exercise ? (
-                  <View key={we.position} style={styles.exerciseRow}>
-                    <Text variant="subhead" numberOfLines={1} style={styles.flex}>
-                      {we.set_count} × {exerciseName(we.exercise, lang)}
-                    </Text>
-                    {we.best_set?.weight_kg ? (
-                      <Text variant="footnote" color="textSecondary" tabular>
-                        {formatWeight(we.best_set.weight_kg, units)} × {we.best_set.reps ?? 0}
-                      </Text>
-                    ) : null}
-                  </View>
-                ) : null,
-              )}
-            {post.workout.exercise_count > 3 ? (
-              <Text variant="footnote" color="accentText">
-                {t('post.seeWorkout')} (+{post.workout.exercise_count - 3})
+            {post.body ? (
+              <Text variant="body" numberOfLines={detail ? undefined : 6}>
+                {post.body}
               </Text>
             ) : null}
-          </View>
-        ) : null}
+          </>
+        )}
 
         {assets.length > 0 ? <PostMedia assets={assets} /> : null}
       </Pressable>
@@ -217,10 +187,6 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   body: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 12, gap: 10 },
   badges: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
-  workout: { padding: 12, gap: 6 },
-  workoutStats: { flexDirection: 'row', gap: 14, alignItems: 'center' },
-  stat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  exerciseRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   actions: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 2, borderTopWidth: StyleSheet.hairlineWidth },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 10, minWidth: 64 },
 });

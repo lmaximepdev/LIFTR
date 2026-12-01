@@ -12,6 +12,8 @@ import { Avatar, ErrorState, IconButton, LoadingView, Text, confirm, toast } fro
 import { useAuth } from '@/features/auth/AuthProvider';
 import { addComment, deleteComment, type PostComment } from '@/features/social/api';
 import { PostCard } from '@/features/social/components/PostCard';
+import { WorkoutExerciseList } from '@/features/training/components/WorkoutExerciseList';
+import { useWorkoutDetail } from '@/features/training/hooks';
 import { patchPostInCaches, useComments, usePost, useReplies } from '@/features/social/hooks';
 import { relativeTime } from '@/lib/dates';
 import { errorKey } from '@/lib/errors';
@@ -78,6 +80,7 @@ export default function PostDetailScreen() {
       <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={headerHeight}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <PostCard post={post.data} detail />
+          {post.data.workout_id ? <PostWorkoutDetails workoutId={post.data.workout_id} isOwner={post.data.author_id === user?.id} /> : null}
           <Text variant="title3">{t('comments.title')}</Text>
           {comments.isLoading ? <LoadingView /> : null}
           {!comments.isLoading && list.length === 0 ? (
@@ -121,6 +124,20 @@ export default function PostDetailScreen() {
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
+  );
+}
+
+/** Détail complet de la séance publiée (retour de test n°5) : exercices et séries. */
+function PostWorkoutDetails({ workoutId, isOwner }: { workoutId: string; isOwner: boolean }) {
+  const { t } = useTranslation();
+  const workout = useWorkoutDetail(workoutId);
+  if (workout.isLoading) return <LoadingView />;
+  if (!workout.data) return null;
+  return (
+    <View style={styles.workoutDetails}>
+      <Text variant="title3">{t('post.workoutDetails')}</Text>
+      <WorkoutExerciseList workout={workout.data} showNotes={isOwner} />
+    </View>
   );
 }
 
@@ -200,6 +217,7 @@ function CommentItem({
 }
 
 const styles = StyleSheet.create({
+  workoutDetails: { gap: 12 },
   flex: { flex: 1 },
   content: { padding: 12, gap: 14, paddingBottom: 24, width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' },
   thread: { gap: 6 },

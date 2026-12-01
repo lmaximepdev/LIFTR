@@ -5,22 +5,22 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { ActionSheet, Avatar, Card, ErrorState, IconButton, LoadingView, Pill, Screen, StatTile, Text, confirm, toast } from '@/components/ui';
+import { ActionSheet, Avatar, Card, ErrorState, IconButton, LoadingView, Screen, StatTile, Text, confirm, toast } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { usePreferences } from '@/features/settings/preferences-store';
 import { useActiveWorkout } from '@/features/training/active-workout-store';
 import { exerciseName, saveTemplate } from '@/features/training/api';
-import { formatDuration, formatDurationShort, formatVolume, formatWeight } from '@/features/training/calc';
-import { setLabels } from '@/features/training/components/ExerciseCard';
+import { formatDurationShort, formatVolume } from '@/features/training/calc';
+import { WorkoutExerciseList } from '@/features/training/components/WorkoutExerciseList';
 import { useDeleteWorkout, useLanguage, useWorkoutDetail } from '@/features/training/hooks';
-import type { ActiveWorkout, SetType, TrackingType } from '@/features/training/types';
+import type { ActiveWorkout } from '@/features/training/types';
 import { dateLocale } from '@/lib/dates';
 import { errorKey } from '@/lib/errors';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function WorkoutDetailScreen() {
   const { t, i18n } = useTranslation();
-  const { colors, radius } = useTheme();
+  const { colors } = useTheme();
   const lang = useLanguage();
   const units = usePreferences((s) => s.units);
   const { user } = useAuth();
@@ -118,13 +118,6 @@ export default function WorkoutDetailScreen() {
     }
   };
 
-  const setText = (s: { weight_kg: number | null; reps: number | null; duration_seconds: number | null }, tracking: TrackingType) => {
-    if (tracking === 'duration') return formatDuration(s.duration_seconds ?? 0);
-    if (tracking === 'reps_only') return `${s.reps ?? 0} ${t('units.reps')}`;
-    if (tracking !== 'weight_reps' && !s.weight_kg) return `${s.reps ?? 0} ${t('units.reps')}`;
-    const prefix = tracking === 'weighted_bodyweight' ? '+' : tracking === 'assisted_bodyweight' ? '−' : '';
-    return `${prefix}${formatWeight(s.weight_kg, units)} × ${s.reps ?? 0}`;
-  };
 
   return (
     <Screen scroll edges={['bottom']} contentStyle={styles.content}>
@@ -169,37 +162,7 @@ export default function WorkoutDetailScreen() {
         </Text>
       ) : null}
 
-      {exercises.map((we) => {
-        if (!we.exercise) return null;
-        const sets = [...we.workout_sets].sort((a, b) => a.position - b.position);
-        const labels = setLabels(sets.map((s) => ({ setType: s.set_type as SetType })), t);
-        const exerciseRecords = records.filter((r) => r.exercise_id === we.exercise!.id);
-        return (
-          <Card key={we.id} style={styles.exercise} onPress={() => router.push(`/exercise/${we.exercise!.id}`)} accessibilityLabel={exerciseName(we.exercise, lang)}>
-            <View style={styles.exerciseHeader}>
-              <Text variant="title3" color="accentText" style={styles.flex} numberOfLines={2}>
-                {exerciseName(we.exercise, lang)}
-              </Text>
-              {exerciseRecords.length > 0 ? <Pill label={t('records.newRecord')} tone="record" icon={Trophy} /> : null}
-            </View>
-            {we.notes ? (
-              <Text variant="footnote" color="textSecondary">
-                {we.notes}
-              </Text>
-            ) : null}
-            {sets.map((s, i) => (
-              <View key={s.id} style={[styles.setRow, { borderRadius: radius.xs }]}>
-                <Text variant="subheadMedium" color={s.set_type === 'warmup' ? 'warning' : 'textSecondary'} style={styles.setLabel} tabular>
-                  {labels[i]}
-                </Text>
-                <Text variant="bodyMedium" tabular>
-                  {setText(s, we.exercise!.tracking_type)}
-                </Text>
-              </View>
-            ))}
-          </Card>
-        );
-      })}
+      <WorkoutExerciseList workout={workout} showNotes={isOwner} />
 
       <ActionSheet
         visible={menu}
@@ -220,8 +183,4 @@ const styles = StyleSheet.create({
   celebrate: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1 },
   author: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   stats: { flexDirection: 'row', gap: 12 },
-  exercise: { gap: 6 },
-  exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  setRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
-  setLabel: { width: 28, textAlign: 'center' },
 });

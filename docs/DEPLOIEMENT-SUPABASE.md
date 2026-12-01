@@ -30,7 +30,7 @@ Depuis le dossier du projet :
 ```bash
 npx supabase login                         # ouvre le navigateur
 npx supabase link --project-ref <ref>      # demande le mot de passe de la base
-npx supabase db push                       # applique les 12 migrations
+npx supabase db push                       # applique les 13 migrations
 ```
 
 Les migrations créent : tables et index, RLS sur toutes les tables, fonctions (schéma `private` non exposé), buckets de stockage privés (`post-media`, `coach-videos`) et public (`avatars`) avec leurs règles, bibliothèque d'exercices et badges (données de référence, nécessaires en production), tâches planifiées `pg_cron` (challenges officiels mensuels).

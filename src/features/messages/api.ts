@@ -3,6 +3,7 @@
  * limitation de débit) sont appliquées par le serveur ; l'app ne fait qu'afficher.
  */
 import { unwrap, unwrapMaybe } from '@/lib/errors';
+import { readAllBytes } from '@/services/media/local-file';
 import { supabase } from '@/services/supabase/client';
 
 export interface ConversationPeer {
@@ -25,9 +26,18 @@ export interface Message {
   id: string;
   conversation_id: string;
   sender_id: string;
-  body: string;
+  kind: 'text' | 'voice';
+  body: string | null;
+  /** Message vocal : chemin du fichier privé et durée. */
+  media_path: string | null;
+  duration_ms: number | null;
   created_at: string;
 }
+
+const MESSAGE_FIELDS = 'id, conversation_id, sender_id, kind, body, media_path, duration_ms, created_at';
+export const VOICE_BUCKET = 'message-audio';
+export const VOICE_MAX_MS = 120_000;
+export const VOICE_MIN_MS = 500;
 
 const PEER = 'id, username, display_name, avatar_path';
 export const CONVERSATION_SELECT = `id, user_a, user_b, last_message_at, last_message_preview, last_sender_id,
@@ -81,7 +91,7 @@ export const MESSAGES_PAGE = 40;
 export async function fetchMessages(conversationId: string, before: string | null): Promise<Message[]> {
   let query = supabase
     .from('messages')
-    .select('id, conversation_id, sender_id, body, created_at')
+    .select(MESSAGE_FIELDS)
     .eq('conversation_id', conversationId)
     .order('created_at', { ascending: false })
     .limit(MESSAGES_PAGE);
@@ -89,12 +99,48 @@ export async function fetchMessages(conversationId: string, before: string | nul
   return unwrap(await query) as Message[];
 }
 
-export async function sendMessage(message: Pick<Message, 'id' | 'conversation_id' | 'sender_id' | 'body'>): Promise<Message> {
-  return unwrap(await supabase.from('messages').insert(message).select('id, conversation_id, sender_id, body, created_at').single()) as Message;
+export async function sendMessage(message: Pick<Message, 'id' | 'conversation_id' | 'sender_id'> & { body: string }): Promise<Message> {
+  return unwrap(await supabase.from('messages').insert({ ...message, kind: 'text' }).select(MESSAGE_FIELDS).single()) as Message;
 }
 
-export async function deleteMessage(id: string): Promise<void> {
-  unwrapMaybe(await supabase.from('messages').delete().eq('id', id));
+/** Format du fichier enregistré : AAC/M4A sur mobile, WebM dans un navigateur. */
+export function voiceFileFormat(uri: string): { extension: string; contentType: string } {
+  return /\.webm($|\?)/i.test(uri) || uri.startsWith('blob:') ? { extension: 'webm', contentType: 'audio/webm' } : { extension: 'm4a', contentType: 'audio/mp4' };
+}
+
+/**
+ * Message vocal : le fichier est déposé dans l'espace privé de la conversation
+ * (`{moi}/{conversation}/{message}`), puis le message est enregistré. Le serveur
+ * vérifie l'emplacement, le propriétaire et l'existence du fichier.
+ */
+export async function sendVoiceMessage(input: { id: string; conversationId: string; senderId: string; fileUri: string; durationMs: number }): Promise<Message> {
+  const { extension, contentType } = voiceFileFormat(input.fileUri);
+  const path = `${input.senderId}/${input.conversationId}/${input.id}.${extension}`;
+  const bytes = await readAllBytes(input.fileUri);
+  const upload = await supabase.storage.from(VOICE_BUCKET).upload(path, bytes, { contentType, upsert: false });
+  if (upload.error && !/already exists|Duplicate/i.test(upload.error.message)) throw upload.error;
+  const result = await supabase
+    .from('messages')
+    .insert({ id: input.id, conversation_id: input.conversationId, sender_id: input.senderId, kind: 'voice', media_path: path, duration_ms: Math.round(input.durationMs) })
+    .select(MESSAGE_FIELDS)
+    .single();
+  if (result.error) {
+    await supabase.storage.from(VOICE_BUCKET).remove([path]);
+    throw result.error;
+  }
+  return result.data as Message;
+}
+
+export async function deleteMessage(message: Pick<Message, 'id' | 'media_path'>): Promise<void> {
+  if (message.media_path) await supabase.storage.from(VOICE_BUCKET).remove([message.media_path]);
+  unwrapMaybe(await supabase.from('messages').delete().eq('id', message.id));
+}
+
+/** Lien temporaire (1 h) pour écouter un vocal : délivré seulement aux membres. */
+export async function voiceUrl(path: string): Promise<string> {
+  const { data, error } = await supabase.storage.from(VOICE_BUCKET).createSignedUrl(path, 3600);
+  if (error) throw error;
+  return data.signedUrl;
 }
 
 export async function startConversation(userId: string): Promise<string> {

@@ -531,6 +531,16 @@ export const en: TranslationShape = {
     deleteHint: 'Long press to delete',
     viewProfile: 'View profile',
     yesterdayAt: 'Yesterday {{time}}',
+    recordVoice: 'Record a voice message',
+    sendVoice: 'Send voice message',
+    cancelVoice: 'Cancel recording',
+    recording: 'Recording…',
+    voiceMax: 'Maximum length reached (2 min)',
+    micDenied: 'Allow microphone access in your phone settings to send voice messages.',
+    voiceTooShort: 'Voice message too short.',
+    voiceMessage: 'Voice message',
+    playVoice: 'Play voice message',
+    pauseVoice: 'Pause',
   },
   post: {
     types: {

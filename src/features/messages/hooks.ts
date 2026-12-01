@@ -59,6 +59,25 @@ export function useCanMessage(userId: string | undefined) {
   });
 }
 
+/** Message vocal : dépôt du fichier puis enregistrement du message. */
+export function useSendVoiceMessage(conversationId: string) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { fileUri: string; durationMs: number }) =>
+      api.sendVoiceMessage({ id: uuid(), conversationId, senderId: user!.id, fileUri: input.fileUri, durationMs: input.durationMs }),
+    onSuccess: (message) => {
+      queryClient.setQueryData<MessagePages>(messageKeys.messages(conversationId), (data) => prependMessage(data, message));
+      void queryClient.invalidateQueries({ queryKey: messageKeys.conversations });
+    },
+  });
+}
+
+/** Lien d'écoute d'un vocal, mis en cache presque toute sa durée de validité. */
+export function useVoiceUrl(path: string | null) {
+  return useQuery({ queryKey: ['voice-url', path], enabled: !!path, staleTime: 50 * 60_000, gcTime: 55 * 60_000, queryFn: () => api.voiceUrl(path!) });
+}
+
 /** Envoi avec affichage immédiat (identifiant généré sur l'appareil). */
 export function useSendMessage(conversationId: string) {
   const { user } = useAuth();
@@ -76,9 +95,9 @@ export function useDeleteMessage(conversationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: api.deleteMessage,
-    onSuccess: (_, id) => {
+    onSuccess: (_, message) => {
       queryClient.setQueryData<MessagePages>(messageKeys.messages(conversationId), (data) =>
-        data ? { ...data, pages: data.pages.map((page) => page.filter((m) => m.id !== id)) } : data,
+        data ? { ...data, pages: data.pages.map((page) => page.filter((m) => m.id !== message.id)) } : data,
       );
       void queryClient.invalidateQueries({ queryKey: messageKeys.conversations });
     },

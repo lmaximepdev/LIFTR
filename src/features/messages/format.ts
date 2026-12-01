@@ -14,3 +14,9 @@ export function formatMessageTime(iso: string, language: string, t: TFunction, n
   if (day === 'yesterday') return t('messages.yesterdayAt', { time });
   return `${format(date, isSameYear(date, now) ? 'd MMM' : 'd MMM yyyy', { locale })} ${time}`;
 }
+
+/** Durée d'un vocal : « 0:07 », « 1:42 ». */
+export function formatVoiceDuration(ms: number | null | undefined): string {
+  const total = Math.max(0, Math.round((ms ?? 0) / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}

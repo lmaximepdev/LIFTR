@@ -1,7 +1,7 @@
 /** Conversation privée : messages en temps réel, envoi, suppression de ses messages. */
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { Send } from 'lucide-react-native';
+import { Mic, Send, X } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -10,9 +10,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar, ErrorState, IconButton, LoadingView, Text, confirm, toast } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { markConversationRead, type Message } from '@/features/messages/api';
-import { messageKeys, useConversation, useDeleteMessage, useMessages, useSendMessage } from '@/features/messages/hooks';
-import { formatMessageTime } from '@/features/messages/format';
+import { markConversationRead, VOICE_MAX_MS, VOICE_MIN_MS, type Message } from '@/features/messages/api';
+import { VoiceBubble } from '@/features/messages/components/VoiceBubble';
+import { messageKeys, useConversation, useDeleteMessage, useMessages, useSendMessage, useSendVoiceMessage } from '@/features/messages/hooks';
+import { useVoiceRecording } from '@/features/messages/voice';
+import { formatMessageTime, formatVoiceDuration } from '@/features/messages/format';
 import { errorKey } from '@/lib/errors';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -28,6 +30,8 @@ export default function ConversationScreen() {
   const messages = useMessages(id);
   const send = useSendMessage(id);
   const remove = useDeleteMessage(id);
+  const sendVoice = useSendVoiceMessage(id);
+  const voice = useVoiceRecording(VOICE_MAX_MS);
   const [text, setText] = useState('');
   const list = useMemo(() => messages.data?.pages.flat() ?? [], [messages.data]);
   const newestId = list[0]?.id;
@@ -54,8 +58,39 @@ export default function ConversationScreen() {
   };
 
   const askDelete = async (message: Message) => {
-    const ok = await confirm({ title: t('messages.delete'), message: message.body.slice(0, 120), confirmLabel: t('common.delete'), cancelLabel: t('common.cancel'), destructive: true });
-    if (ok) remove.mutate(message.id, { onError: (error) => toast.error(t(errorKey(error))) });
+    const ok = await confirm({
+      title: t('messages.delete'),
+      message: message.kind === 'voice' ? t('messages.voiceMessage') : (message.body ?? '').slice(0, 120),
+      confirmLabel: t('common.delete'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+    });
+    if (ok) remove.mutate(message, { onError: (error) => toast.error(t(errorKey(error))) });
+  };
+
+  const startVoice = async () => {
+    try {
+      if (!(await voice.start())) toast.error(t('messages.micDenied'));
+    } catch (error) {
+      toast.error(t(errorKey(error)));
+    }
+  };
+
+  const submitVoice = async () => {
+    try {
+      const recording = await voice.finish();
+      if (!recording) return;
+      if (recording.durationMs < VOICE_MIN_MS) {
+        toast.info(t('messages.voiceTooShort'));
+        return;
+      }
+      sendVoice.mutate(
+        { fileUri: recording.uri, durationMs: recording.durationMs },
+        { onError: (error) => toast.error(t(errorKey(error) === 'errors.forbidden' ? 'errors.messagingNotAllowed' : errorKey(error))) },
+      );
+    } catch (error) {
+      toast.error(t(errorKey(error)));
+    }
   };
 
   return (
@@ -103,9 +138,13 @@ export default function ConversationScreen() {
                       mine ? { borderBottomRightRadius: 6 } : { borderBottomLeftRadius: 6 },
                     ]}
                   >
-                    <Text variant="body" style={{ color: mine ? colors.onAccent : colors.text }}>
-                      {item.body}
-                    </Text>
+                    {item.kind === 'voice' ? (
+                      <VoiceBubble message={item} mine={mine} />
+                    ) : (
+                      <Text variant="body" style={{ color: mine ? colors.onAccent : colors.text }}>
+                        {item.body}
+                      </Text>
+                    )}
                     <Text variant="caption" style={[styles.time, { color: mine ? colors.onAccent : colors.textTertiary }]}>
                       {formatMessageTime(item.created_at, i18n.language, t)}
                     </Text>
@@ -115,6 +154,21 @@ export default function ConversationScreen() {
             }}
           />
         )}
+        {voice.active ? (
+          <View style={[styles.composer, styles.recordingBar, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
+            <IconButton icon={X} accessibilityLabel={t('messages.cancelVoice')} onPress={() => void voice.cancel()} />
+            <View style={styles.recordingInfo}>
+              <View style={[styles.recDot, { backgroundColor: voice.isRecording ? colors.danger : colors.textTertiary }]} />
+              <Text variant="bodySemibold" tabular>
+                {formatVoiceDuration(voice.durationMs)}
+              </Text>
+              <Text variant="footnote" color="textSecondary" numberOfLines={1} style={styles.flex}>
+                {voice.isRecording ? t('messages.recording') : t('messages.voiceMax')}
+              </Text>
+            </View>
+            <IconButton icon={Send} variant="accent" accessibilityLabel={t('messages.sendVoice')} onPress={() => void submitVoice()} />
+          </View>
+        ) : (
         <View style={[styles.composer, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
           <TextInput
             value={text}
@@ -126,8 +180,13 @@ export default function ConversationScreen() {
             accessibilityLabel={t('messages.placeholder')}
             style={[typography.body, styles.input, { color: colors.text, backgroundColor: colors.surface, borderRadius: radius.lg }]}
           />
-          <IconButton icon={Send} variant="accent" accessibilityLabel={t('messages.send')} disabled={!text.trim() || send.isPending} onPress={submit} />
+          {text.trim() ? (
+            <IconButton icon={Send} variant="accent" accessibilityLabel={t('messages.send')} disabled={send.isPending} onPress={submit} />
+          ) : (
+            <IconButton icon={Mic} variant="accent" accessibilityLabel={t('messages.recordVoice')} disabled={sendVoice.isPending} onPress={() => void startVoice()} />
+          )}
         </View>
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -145,5 +204,8 @@ const styles = StyleSheet.create({
   bubble: { paddingHorizontal: 14, paddingVertical: 8, maxWidth: '100%', gap: 2 },
   time: { alignSelf: 'flex-end', opacity: 0.75 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  recordingBar: { alignItems: 'center' },
+  recordingInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  recDot: { width: 10, height: 10, borderRadius: 5 },
   input: { flex: 1, minHeight: 44, maxHeight: 140, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10 },
 });

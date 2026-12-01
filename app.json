@@ -2,7 +2,7 @@
   "expo": {
     "name": "LIFTR",
     "slug": "liftr",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "scheme": "liftr",
     "userInterfaceStyle": "automatic",
@@ -77,7 +77,12 @@
           "defaultChannel": "default"
         }
       ],
-      "expo-audio"
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "LIFTR utilise le micro pour enregistrer tes messages vocaux et le son de tes vidéos d'entraînement."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

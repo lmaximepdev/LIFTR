@@ -2,7 +2,7 @@
 import type { TFunction } from 'i18next';
 
 import { toSummary } from '@/features/messages/api';
-import { formatMessageTime } from '@/features/messages/format';
+import { formatMessageTime, formatVoiceDuration } from '@/features/messages/format';
 import { prependMessage } from '@/features/messages/cache';
 
 jest.mock('@/services/supabase/client', () => ({ supabase: {} }));
@@ -47,7 +47,7 @@ describe('heure d’un message', () => {
 });
 
 describe('ajout d’un message reçu en temps réel', () => {
-  const message = (id: string) => ({ id, conversation_id: 'c1', sender_id: 'bob', body: id, created_at: '2026-12-01T10:00:00Z' });
+  const message = (id: string) => ({ id, conversation_id: 'c1', sender_id: 'bob', kind: 'text' as const, body: id, media_path: null, duration_ms: null, created_at: '2026-12-01T10:00:00Z' });
   it('ajoute en tête, sans doublon si le message est déjà affiché', () => {
     const data = { pages: [[message('m1')]], pageParams: [null] };
     const once = prependMessage(data, message('m2'));
@@ -55,5 +55,14 @@ describe('ajout d’un message reçu en temps réel', () => {
     const twice = prependMessage(once, message('m2'));
     expect(twice?.pages[0].map((m) => m.id)).toEqual(['m2', 'm1']);
     expect(prependMessage(undefined, message('m3'))).toBeUndefined();
+  });
+});
+
+describe('durée d’un message vocal', () => {
+  it('format m:ss arrondi à la seconde', () => {
+    expect(formatVoiceDuration(3200)).toBe('0:03');
+    expect(formatVoiceDuration(102_400)).toBe('1:42');
+    expect(formatVoiceDuration(120_000)).toBe('2:00');
+    expect(formatVoiceDuration(null)).toBe('0:00');
   });
 });

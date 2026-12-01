@@ -529,6 +529,16 @@ export const fr = {
     deleteHint: 'Appui long pour supprimer',
     viewProfile: 'Voir le profil',
     yesterdayAt: 'Hier {{time}}',
+    recordVoice: 'Enregistrer un message vocal',
+    sendVoice: 'Envoyer le message vocal',
+    cancelVoice: 'Annuler l’enregistrement',
+    recording: 'Enregistrement…',
+    voiceMax: 'Durée maximale atteinte (2 min)',
+    micDenied: 'Autorise l’accès au micro dans les réglages de ton téléphone pour envoyer des vocaux.',
+    voiceTooShort: 'Message vocal trop court.',
+    voiceMessage: 'Message vocal',
+    playVoice: 'Écouter le message vocal',
+    pauseVoice: 'Mettre en pause',
   },
   post: {
     types: {

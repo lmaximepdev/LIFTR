@@ -175,6 +175,18 @@ async function main() {
   check('conversation invisible et fermée aux autres', (spy.data ?? []).length === 0 && !!intrusion.error);
   const notAllowed = await c.client.rpc('start_conversation', { p_user_id: a.id });
   check('impossible d’écrire à quelqu’un qui ne nous suit pas', notAllowed.error?.message === 'messaging_not_allowed', notAllowed.error?.message);
+
+  // --- Message vocal ----------------------------------------------------------
+  const voiceId = randomUUID();
+  const voicePath = `${a.id}/${conversation.data}/${voiceId}.m4a`;
+  const voiceUpload = await a.client.storage.from('message-audio').upload(voicePath, Uint8Array.from({ length: 4096 }, (_, i) => i % 256), { contentType: 'audio/mp4' });
+  const voiceMessage = await a.client.from('messages').insert({ id: voiceId, conversation_id: conversation.data, sender_id: a.id, kind: 'voice', media_path: voicePath, duration_ms: 3000 });
+  check('message vocal envoyé', !voiceUpload.error && !voiceMessage.error, voiceUpload.error?.message ?? voiceMessage.error?.message);
+  const listen = await b.client.storage.from('message-audio').createSignedUrl(voicePath, 60);
+  const listenFetch = listen.data ? await fetch(listen.data.signedUrl) : null;
+  check('le destinataire peut écouter le vocal', listenFetch?.status === 200, listen.error?.message ?? `HTTP ${listenFetch?.status}`);
+  const eavesdrop = await c.client.storage.from('message-audio').createSignedUrl(voicePath, 60);
+  check('un inconnu ne peut pas écouter le vocal', !!eavesdrop.error);
 }
 
 async function cleanup() {

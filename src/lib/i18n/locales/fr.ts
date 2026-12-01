@@ -37,6 +37,7 @@ export const fr = {
     and: 'et',
   },
   errors: {
+    messagingNotAllowed: 'Cette personne ne reçoit pas de messages de ta part (ses réglages ou un blocage).',
     generic: 'Une erreur est survenue. Réessaie dans un instant.',
     network: 'Connexion impossible. Vérifie ton réseau.',
     rateLimited: 'Doucement ! Trop d’actions en peu de temps, réessaie dans une minute.',
@@ -474,6 +475,11 @@ export const fr = {
     allowComparisons: 'Autoriser les comparaisons',
     allowComparisonsHint: 'Les autres peuvent comparer leurs records aux tiens (si tu les y autorises).',
     discoverable: 'Apparaître dans les suggestions',
+    messagesFrom: 'Qui peut m’envoyer des messages',
+    messagesFromEveryone: 'Tout le monde',
+    messagesFromFollowing: 'Mes abonnements',
+    messagesFromNobody: 'Personne',
+    messagesFromHint: '« Mes abonnements » : seules les personnes que tu suis peuvent t’écrire. Ton coach ou tes élèves peuvent toujours t’écrire. Tu peux toujours répondre à quelqu’un qui t’a écrit.',
     blockedUsers: 'Comptes bloqués',
     noBlocked: 'Tu n’as bloqué personne.',
     visibility: {
@@ -504,6 +510,22 @@ export const fr = {
     suggestions: 'Suggestions pour toi',
     upToDate: 'Tu es à jour 💪',
     saved: 'Enregistrées',
+  },
+  messages: {
+    title: 'Messages',
+    empty: 'Aucune conversation',
+    emptyBody: 'Ouvre le profil d’une personne et touche l’icône message pour lui écrire.',
+    unknownUser: 'Utilisateur',
+    youPrefix: 'Toi : {{text}}',
+    unread: 'non lu',
+    placeholder: 'Écrire un message…',
+    send: 'Envoyer',
+    sendMessage: 'Envoyer un message',
+    startHint: 'Écris ton premier message à {{name}}.',
+    delete: 'Supprimer ce message ?',
+    deleteHint: 'Appui long pour supprimer',
+    viewProfile: 'Voir le profil',
+    yesterdayAt: 'Hier {{time}}',
   },
   post: {
     types: {

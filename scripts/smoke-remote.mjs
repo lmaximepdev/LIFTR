@@ -162,6 +162,19 @@ async function main() {
   check('le coach peut regarder la vidéo (lien temporaire)', coachFetch?.status === 200, coachUrl.error?.message ?? `HTTP ${coachFetch?.status}`);
   const strangerUrl = await c.client.storage.from('coach-videos').createSignedUrl(videoPath, 60);
   check('un inconnu ne peut pas obtenir la vidéo', !!strangerUrl.error);
+
+  // --- Messagerie privée ----------------------------------------------------
+  // B suit A : A peut écrire à B ; C (inconnu) ne voit rien et ne peut rien écrire.
+  const conversation = await a.client.rpc('start_conversation', { p_user_id: b.id });
+  const firstMessage = await a.client.from('messages').insert({ conversation_id: conversation.data, sender_id: a.id, body: 'Vérification messagerie' });
+  check('message privé envoyé', !conversation.error && !firstMessage.error, conversation.error?.message ?? firstMessage.error?.message);
+  const received = await b.client.from('messages').select('body').eq('conversation_id', conversation.data);
+  check('le destinataire lit le message', (received.data ?? []).length === 1);
+  const spy = await c.client.from('messages').select('id').eq('conversation_id', conversation.data);
+  const intrusion = await c.client.from('messages').insert({ conversation_id: conversation.data, sender_id: c.id, body: 'intrus' });
+  check('conversation invisible et fermée aux autres', (spy.data ?? []).length === 0 && !!intrusion.error);
+  const notAllowed = await c.client.rpc('start_conversation', { p_user_id: a.id });
+  check('impossible d’écrire à quelqu’un qui ne nous suit pas', notAllowed.error?.message === 'messaging_not_allowed', notAllowed.error?.message);
 }
 
 async function cleanup() {

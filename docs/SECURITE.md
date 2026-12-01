@@ -29,6 +29,13 @@ Principe directeur : **l'application mobile n'est jamais digne de confiance**. T
 - **Limitation de débit** par triggers : publications, commentaires, abonnements, signalements, envois de vidéos.
 - **Blocage** : masque le contenu dans les deux sens, retire les abonnements, met fin au coaching.
 
+### Messagerie privée
+
+- Conversations visibles **uniquement** par leurs deux membres (RLS), y compris en temps réel.
+- Qui peut écrire à qui est décidé par le serveur : jamais entre comptes bloqués ; coach et élève toujours ; sinon selon le réglage du destinataire (tout le monde / ses abonnements / personne). On peut toujours répondre à quelqu'un qui nous a écrit.
+- Impossible d'usurper l'expéditeur ou de modifier un message ; chacun peut supprimer ses propres messages. Limite : 30 messages par minute.
+- Inclus dans l'export RGPD ; supprimés avec le compte.
+
 ## 3. Médias et vidéos privées
 
 - Buckets **privés** pour les publications et les vidéos de coaching ; seul le bucket des avatars est public.

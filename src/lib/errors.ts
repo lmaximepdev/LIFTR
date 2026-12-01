@@ -38,6 +38,7 @@ const MESSAGE_MAP: Record<string, string> = {
   media_not_found: 'errors.uploadFailed',
   media_type_mismatch: 'errors.unsupportedMedia',
   invalid_payload: 'errors.invalidInput',
+  messaging_not_allowed: 'errors.messagingNotAllowed',
   'Invalid login credentials': 'errors.invalidCredentials',
   'Email not confirmed': 'errors.emailNotConfirmed',
   'User already registered': 'errors.emailTaken',

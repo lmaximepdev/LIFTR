@@ -11,6 +11,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { useMessagesRealtime } from '@/features/messages/hooks';
 import { useNotificationsRealtime } from '@/features/notifications/hooks';
 
 import { ensureAndroidChannels } from './notifications/local';
@@ -24,6 +25,7 @@ function openFromNotification(response: Notifications.NotificationResponse | nul
 
 export function AppServices() {
   useNotificationsRealtime();
+  useMessagesRealtime();
 
   useEffect(() => {
     void processSyncQueue();

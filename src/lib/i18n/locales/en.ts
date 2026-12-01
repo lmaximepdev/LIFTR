@@ -39,6 +39,7 @@ export const en: TranslationShape = {
     and: 'and',
   },
   errors: {
+    messagingNotAllowed: 'This person isn’t receiving messages from you (their settings or a block).',
     generic: 'Something went wrong. Please try again in a moment.',
     network: 'Cannot connect. Check your network.',
     rateLimited: 'Easy! Too many actions in a short time, try again in a minute.',
@@ -476,6 +477,11 @@ export const en: TranslationShape = {
     allowComparisons: 'Allow comparisons',
     allowComparisonsHint: 'Others can compare their records with yours (when you let them see your records).',
     discoverable: 'Appear in suggestions',
+    messagesFrom: 'Who can message me',
+    messagesFromEveryone: 'Everyone',
+    messagesFromFollowing: 'People I follow',
+    messagesFromNobody: 'Nobody',
+    messagesFromHint: '“People I follow”: only people you follow can write to you. Your coach or students can always write to you. You can always reply to someone who wrote to you.',
     blockedUsers: 'Blocked accounts',
     noBlocked: 'You have not blocked anyone.',
     visibility: {
@@ -506,6 +512,22 @@ export const en: TranslationShape = {
     suggestions: 'Suggested for you',
     upToDate: 'You are all caught up 💪',
     saved: 'Saved',
+  },
+  messages: {
+    title: 'Messages',
+    empty: 'No conversations',
+    emptyBody: 'Open someone’s profile and tap the message icon to write to them.',
+    unknownUser: 'User',
+    youPrefix: 'You: {{text}}',
+    unread: 'unread',
+    placeholder: 'Write a message…',
+    send: 'Send',
+    sendMessage: 'Send a message',
+    startHint: 'Write your first message to {{name}}.',
+    delete: 'Delete this message?',
+    deleteHint: 'Long press to delete',
+    viewProfile: 'View profile',
+    yesterdayAt: 'Yesterday {{time}}',
   },
   post: {
     types: {

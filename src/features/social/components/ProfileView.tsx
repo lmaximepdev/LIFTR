@@ -10,6 +10,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 import { HorizontalBars } from '@/components/charts/HorizontalBars';
 import { ActionSheet, Avatar, Button, Card, EmptyState, ErrorState, IconButton, LoadingView, Pill, SegmentedControl, StatTile, Text, confirm, toast, type SheetAction } from '@/components/ui';
 import { CoachingActions } from '@/features/coaching/components/CoachingActions';
+import { MessageButton } from '@/features/messages/components/MessageButton';
 import { usePreferences } from '@/features/settings/preferences-store';
 import { exerciseName } from '@/features/training/api';
 import { formatDurationShort, formatVolume, formatWeight } from '@/features/training/calc';
@@ -110,6 +111,7 @@ export function ProfileView({ username, header }: { username: string; header?: R
             ) : (
               <>
                 <FollowButton targetId={profile.id} name={profile.display_name} state={relationship.following} followedBy={relationship.followed_by} />
+                <MessageButton userId={profile.id} />
                 <IconButton icon={Ellipsis} variant="filled" accessibilityLabel={t('common.more')} onPress={() => setMenu(true)} />
               </>
             )}

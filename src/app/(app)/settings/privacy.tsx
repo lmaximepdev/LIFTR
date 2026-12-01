@@ -66,6 +66,21 @@ export default function PrivacySettingsScreen() {
         <Divider inset={16} />
         <SwitchRow title={t('settings.discoverable')} value={s.discoverable} onValueChange={(v) => updateSettings.mutate({ discoverable: v }, { onError })} />
       </Card>
+      <Card style={styles.messagesCard}>
+        <Text variant="bodyMedium">{t('settings.messagesFrom')}</Text>
+        <SegmentedControl
+          value={(s.messages_from ?? 'following') as 'everyone' | 'following' | 'nobody'}
+          onChange={(v) => updateSettings.mutate({ messages_from: v }, { onError })}
+          options={[
+            { value: 'everyone', label: t('settings.messagesFromEveryone') },
+            { value: 'following', label: t('settings.messagesFromFollowing') },
+            { value: 'nobody', label: t('settings.messagesFromNobody') },
+          ]}
+        />
+        <Text variant="footnote" color="textTertiary">
+          {t('settings.messagesFromHint')}
+        </Text>
+      </Card>
       <Section title={t('settings.blockedUsers')}>
         <Card padded={false}>
           {(blocked.data ?? []).length === 0 ? (
@@ -98,6 +113,7 @@ export default function PrivacySettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  messagesCard: { gap: 10 },
   content: { paddingTop: 12, gap: 16 },
   block: { padding: 16, gap: 10 },
   empty: { padding: 16 },

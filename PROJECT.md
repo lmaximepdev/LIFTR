@@ -16,7 +16,7 @@
   3. `.env` : copier `.env.example`, renseigner la clé publishable affichée par `npx supabase status`.
   4. `npm test` (60 tests unitaires/composants), `npm run test:integration` (74 tests), `npx tsc --noEmit`, `npx eslint .`, `npm run export:check` (bundles iOS + Android).
   5. Web (captures) : `EXPO_OFFLINE=1 npx expo start --web` ; données de démo : `npm run db:seed-dev` (connexion `demo@liftr.local` / `Demo-liftr-2026!`).
-- **État** : les 7 phases sont livrées (voir §6). **Back-end hébergé déployé et vérifié** : projet Supabase « LIFTR » (réf. `vhvddeccwpljpsympdrq`, région eu-west-1) — 11 migrations, fonctions `delete-account` et `push-dispatch`, secrets push (fonction + Vault), auth (`liftr://`, confirmation e-mail désactivée pour la phase de test). Vérification : `scripts/smoke-remote.mjs` (28/28). Le jeton Supabase de l'utilisateur (7 jours) est un « network secret » de l'environnement cloud, injecté par le proxy pour `api.supabase.com`.
+- **État** : les 7 phases sont livrées (voir §6). **Back-end hébergé déployé et vérifié** : projet Supabase « LIFTR » (réf. `vhvddeccwpljpsympdrq`, région eu-west-1) — 12 migrations, fonctions `delete-account` et `push-dispatch`, secrets push (fonction + Vault), auth (`liftr://`, confirmation e-mail désactivée pour la phase de test). Vérification : `scripts/smoke-remote.mjs` (28/28). Le jeton Supabase de l'utilisateur (7 jours) est un « network secret » de l'environnement cloud, injecté par le proxy pour `api.supabase.com`.
 - **EAS** : projet Expo `@lmaximepdev/liftr` (projectId dans `app.json`), variables `EXPO_PUBLIC_SUPABASE_*` créées sur EAS pour development/preview/production, keystore Android géré par EAS. Jeton Expo de l'utilisateur = « network secret » pour `api.expo.dev` (commandes : `EXPO_TOKEN=proxy-injected npx eas-cli@latest …`).
 - **Test sur téléphones** : 2 Android → APK du profil `preview`. **Build 1 réussi** (30/11/2026, commit `2ffc5cb`, build EAS `4f859843-2764-4e78-8e52-52652b8c2ce2`) : variables Supabase hébergées confirmées dans le journal de build, expo-doctor 20/20, Gradle OK. Lien envoyé à l'utilisateur. Push Android : nécessite Firebase (FCM), pas encore configuré.
 - **En attente** : retours de test sur les téléphones ; dépôt GitHub privé `liftr` à créer par l'utilisateur (compte `lmaximepdev`) pour y pousser le code.
@@ -205,6 +205,7 @@ onboarding    pseudo/nom, unités, confidentialité
 | D18 | Permissions Android minimales : localisation, superposition d'écran et écriture du stockage bloquées | Moins de permissions = validation Google Play plus simple et meilleure confiance |
 | D19 | Privilèges de l'API accordés explicitement par migration (générés depuis la base de référence) | Les nouveaux projets Supabase n'exposent plus rien par défaut ; schéma identique partout |
 | D20 | Déploiement sans mot de passe de base : migrations via l'API Management (`database/query`, enregistrées dans `supabase_migrations`), fonctions via `supabase functions deploy --use-api` | Fonctionne depuis un environnement sans accès Postgres direct ; jeton à durée limitée |
+| D22 | Messagerie : conversations à deux, règles d'envoi côté serveur, réglage « messages_from » (défaut : mes abonnements), pas de notification dans l'Activité (badge dédié dans l'Accueil) | Anti-spam par défaut, coach/élève toujours joignables ; push des messages à ajouter avec Firebase |
 | D21 | Confirmation e-mail désactivée pendant les tests | Sans SMTP, Supabase n'envoie des e-mails qu'à l'équipe ; à réactiver avec un SMTP avant le lancement |
 
 ---
@@ -214,7 +215,7 @@ onboarding    pseudo/nom, unités, confidentialité
 | Phase | Contenu | Statut |
 |---|---|---|
 | 1 | Analyse, architecture, stack locale de test | ✅ |
-| 1b | Schéma SQL (11 migrations), RLS, RPC, Edge Functions | ✅ |
+| 1b | Schéma SQL (12 migrations), RLS, RPC, Edge Functions | ✅ |
 | 2 | Fondations : design system, logo, i18n FR/EN, auth complète, onboarding, navigation, profil, réglages (compte, préférences, confidentialité, notifications, données RGPD) | ✅ |
 | 3 | Suivi sportif : séance en cours hors-ligne, sélecteur, fin de séance + file de synchro, détail, historique filtré, fiche exercice (schéma musculaire, graphiques, records), statistiques, routines, programmes | ✅ |
 | 4 | Social : fil, publications (séance, photo, vidéo, texte), likes, commentaires et réponses, enregistrements, Explorer, recherche, profils publics, comptes privés, comparaison consentie, centre d'activité | ✅ |
@@ -245,6 +246,7 @@ onboarding    pseudo/nom, unités, confidentialité
 | 5 | Publication de séance trop détaillée : s'inspirer de Strava (résumé dans le fil, détail au toucher) | ✅ En-tête « 28 novembre 2026 à 18:27 · Musculation », titre en grand, légende, chiffres clés Durée / Volume / Records, record le plus marquant mis en avant (progression ▲), exercices sur une ligne ; toucher → détail de la publication avec la séance complète (exercices, séries, records) puis commentaires. Notes personnelles visibles par l'auteur seulement. Livré par mise à jour à distance (groupe `6ab14747-df2a-4cd0-8542-99c62abd8845`, bundle vérifié) |
 | 6 | Un coach ne peut plus modifier un programme après l'avoir attribué | ✅ Cause : la liste « Programmes » du coach n'affichait que le **modèle** ; la copie attribuée à l'élève (celle qu'il faut modifier) était invisible → le coach modifiait le modèle sans effet pour l'élève. Ajouts : section « Programmes de mes élèves », bouton « Modifier le programme » visible (plus seulement dans ⋯) avec « Attribué à … », sur le modèle la liste des élèves avec lien vers leur programme. Test d'intégration : modification par le coach visible par l'élève + notification, l'élève ne peut pas réécrire |
 | 8 | Bouton « Nouvelle publication » du profil trop discret (noir sur noir) | ✅ Nouvelle variante de bouton « teintée » : fond légèrement vert, texte et contour d'accent |
+| 7 | Pouvoir échanger des messages entre utilisateurs (pas seulement coach/élève) | ✅ Messagerie privée : migration `20261201100000_messaging` (conversations à deux, messages, lectures), règles serveur (jamais entre comptes bloqués ; coach ↔ élève toujours ; sinon réglage du destinataire : tout le monde / mes abonnements (défaut) / personne ; réponse toujours possible à qui nous a écrit), 30 messages/min, temps réel, export RGPD. Écrans boîte de réception et conversation, bouton message sur les profils, icône avec non-lus dans l'Accueil, réglage dans Confidentialité. 11 tests d'intégration + 4 unitaires + test de bout en bout hébergé |
 
 Livraison des corrections : build 3 (nouveau module natif clavier), puis mises à jour à distance (EAS Update, canal `preview`, `npx eas-cli update --channel preview --environment preview --platform android`) ; l'app applique la nouvelle version au démarrage. Le build 2 a été annulé (remplacé par le 3). **Build 3 réussi** (versionCode 3, build EAS `a0c43f86-7009-4957-b0d5-3b5781884b15`) : serveur hébergé confirmé, expo-doctor 20/20, runtime `1.0.0`, canal `preview`, module clavier compilé.
 
@@ -254,7 +256,7 @@ Livraison des corrections : build 3 (nouveau module natif clavier), puis mises �
 - Pas de simulateur iOS/Android dans l'environnement de développement cloud : les écrans sont vérifiés sur le rendu web et les bundles natifs sont compilés, mais un **test sur de vrais téléphones** (build `development`) reste indispensable avant publication (caméra, vidéo, notifications, retours haptiques).
 - Notifications push : non testables de bout en bout sans projet EAS, clé APNs et FCM.
 - Vidéos : pas de compression côté appareil sur Android (nécessite un module natif) ; les métadonnées des vidéos (dont une éventuelle position GPS ajoutée par l'appareil photo) ne sont pas encore retirées — à traiter par transcodage serveur lors du passage à Bunny Stream / Cloudflare Stream. Les **photos**, elles, sont recompressées sans métadonnées.
-- Non construit (préparé dans les données ou l'architecture) : messagerie privée, annotations dessinées sur les vidéos, connexion Apple/Google, mises à jour à distance (`expo-updates`), liens universels, paiements.
+- Non construit (préparé dans les données ou l'architecture) : annotations dessinées sur les vidéos, connexion Apple/Google, mises à jour à distance (`expo-updates`), liens universels, paiements.
 - `docs.expo.dev`, `api.expo.dev` et `ghcr.io` ne sont pas joignables depuis l'environnement de développement cloud : installation avec `EXPO_OFFLINE=1`, images Supabase tirées depuis Docker Hub (`SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io`).
 
 ---

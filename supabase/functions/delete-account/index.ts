@@ -6,7 +6,7 @@
 import { corsHeaders, json } from '../_shared/http.ts';
 import { SupabaseRest } from '../_shared/supabase-rest.ts';
 
-const BUCKETS = ['avatars', 'post-media', 'coach-videos'];
+const BUCKETS = ['avatars', 'post-media', 'coach-videos', 'message-audio'];
 
 async function listAllPaths(admin: SupabaseRest, bucket: string, prefix: string): Promise<string[]> {
   const paths: string[] = [];

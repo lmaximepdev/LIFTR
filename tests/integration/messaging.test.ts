@@ -152,3 +152,87 @@ describe('Messagerie privée', () => {
     ]);
   });
 });
+
+describe('Messages vocaux (retour n°12)', () => {
+  let ana: TestUser;
+  let ben: TestUser;
+  let eve: TestUser;
+  let conversationId: string;
+  const audio = () => Uint8Array.from({ length: 4096 }, (_, i) => i % 256);
+
+  beforeAll(async () => {
+    ana = await createUser('ana');
+    ben = await createUser('ben');
+    eve = await createUser('eve');
+    await follow(ben, ana);
+    const { data } = await ana.client.rpc('start_conversation', { p_user_id: ben.id });
+    conversationId = data as string;
+  });
+
+  afterAll(async () => {
+    await Promise.all([ana, ben, eve].map((u) => deleteUser(u)));
+  });
+
+  it('envoi d’un vocal : fichier privé, lisible par les deux membres seulement', async () => {
+    const messageId = crypto.randomUUID();
+    const path = `${ana.id}/${conversationId}/${messageId}.m4a`;
+    const upload = await ana.client.storage.from('message-audio').upload(path, audio(), { contentType: 'audio/mp4' });
+    expect(upload.error).toBeNull();
+    const sent = await ana.client
+      .from('messages')
+      .insert({ id: messageId, conversation_id: conversationId, sender_id: ana.id, kind: 'voice', media_path: path, duration_ms: 3200 })
+      .select('kind, body, duration_ms')
+      .single();
+    expect(sent.error).toBeNull();
+    expect(sent.data).toEqual({ kind: 'voice', body: null, duration_ms: 3200 });
+
+    const { data: conv } = await ben.client.from('conversations').select('last_message_preview').eq('id', conversationId).single();
+    expect(conv?.last_message_preview).toBe('🎤 0:03');
+
+    const signed = await ben.client.storage.from('message-audio').createSignedUrl(path, 60);
+    expect(signed.error).toBeNull();
+    const response = await fetch(signed.data!.signedUrl);
+    expect(response.status).toBe(200);
+    expect((await response.arrayBuffer()).byteLength).toBe(4096);
+
+    const spy = await eve.client.storage.from('message-audio').createSignedUrl(path, 60);
+    expect(spy.error).not.toBeNull();
+    const publicUrl = eve.client.storage.from('message-audio').getPublicUrl(path).data.publicUrl;
+    expect((await fetch(publicUrl)).status).toBeGreaterThanOrEqual(400);
+  });
+
+  it('impossible de déposer un vocal dans une conversation dont on n’est pas membre', async () => {
+    const path = `${eve.id}/${conversationId}/${crypto.randomUUID()}.m4a`;
+    const upload = await eve.client.storage.from('message-audio').upload(path, audio(), { contentType: 'audio/mp4' });
+    expect(upload.error).not.toBeNull();
+  });
+
+  it('refuse un vocal qui pointe vers le fichier d’un autre, ou un fichier inexistant', async () => {
+    const othersPath = `${ana.id}/${conversationId}/${crypto.randomUUID()}.m4a`;
+    await ana.client.storage.from('message-audio').upload(othersPath, audio(), { contentType: 'audio/mp4' });
+    const stolen = await ben.client.from('messages').insert({ conversation_id: conversationId, sender_id: ben.id, kind: 'voice', media_path: othersPath, duration_ms: 2000 });
+    expect(stolen.error?.message).toBe('forbidden');
+    const ghost = await ana.client.from('messages').insert({
+      conversation_id: conversationId, sender_id: ana.id, kind: 'voice', media_path: `${ana.id}/${conversationId}/absent.m4a`, duration_ms: 2000,
+    });
+    expect(ghost.error?.message).toBe('media_not_found');
+  });
+
+  it('durée maximale de 2 minutes ; un message texte exige toujours du texte', async () => {
+    const path = `${ana.id}/${conversationId}/${crypto.randomUUID()}.m4a`;
+    await ana.client.storage.from('message-audio').upload(path, audio(), { contentType: 'audio/mp4' });
+    const tooLong = await ana.client.from('messages').insert({ conversation_id: conversationId, sender_id: ana.id, kind: 'voice', media_path: path, duration_ms: 121_000 });
+    expect(tooLong.error).not.toBeNull();
+    const emptyText = await ana.client.from('messages').insert({ conversation_id: conversationId, sender_id: ana.id, body: '   ' });
+    expect(emptyText.error).not.toBeNull();
+  });
+
+  it('seul l’expéditeur peut supprimer son fichier vocal', async () => {
+    const path = `${ana.id}/${conversationId}/${crypto.randomUUID()}.m4a`;
+    await ana.client.storage.from('message-audio').upload(path, audio(), { contentType: 'audio/mp4' });
+    const byOther = await ben.client.storage.from('message-audio').remove([path]);
+    expect(byOther.data ?? []).toHaveLength(0);
+    const byOwner = await ana.client.storage.from('message-audio').remove([path]);
+    expect(byOwner.data).toHaveLength(1);
+  });
+});

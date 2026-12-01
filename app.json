@@ -76,7 +76,8 @@
           "color": "#C5F23A",
           "defaultChannel": "default"
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true,

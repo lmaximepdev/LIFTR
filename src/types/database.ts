@@ -379,14 +379,14 @@ isOneToOne: false
                   ]
                 },"messages": {
                   Row: {
-                    "body": string,"conversation_id": string,"created_at": string,"id": string,"sender_id": string
+                    "body": string | null,"conversation_id": string,"created_at": string,"duration_ms": number | null,"id": string,"kind": string,"media_path": string | null,"sender_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"conversation_id": string,"created_at"?: string,"id"?: string,"sender_id": string
+                    "body"?: string | null,"conversation_id": string,"created_at"?: string,"duration_ms"?: number | null,"id"?: string,"kind"?: string,"media_path"?: string | null,"sender_id": string
                   }
                   Update: {
-                    "body"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: string,"sender_id"?: string
+                    "body"?: string | null,"conversation_id"?: string,"created_at"?: string,"duration_ms"?: number | null,"id"?: string,"kind"?: string,"media_path"?: string | null,"sender_id"?: string
                   }
                   Relationships: [
                     {

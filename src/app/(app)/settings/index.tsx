@@ -57,6 +57,8 @@ export default function SettingsScreen() {
           <ListRow icon={FileText} title={t('settings.terms')} onPress={() => router.push('/legal/terms')} />
           <Divider inset={62} />
           <ListRow icon={FileText} title={t('settings.privacyPolicy')} onPress={() => router.push('/legal/privacy')} />
+          <Divider inset={62} />
+          <ListRow icon={FileText} title={t('settings.licenses')} onPress={() => router.push('/settings/licenses')} />
         </Card>
       </Section>
       <Card padded={false}>

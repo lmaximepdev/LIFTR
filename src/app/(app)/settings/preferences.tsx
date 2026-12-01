@@ -80,6 +80,17 @@ export default function PreferencesScreen() {
           ]}
         />
       </Section>
+      <Section title={t('settings.bodyFigure')}>
+        <SegmentedControl
+          value={prefs.bodyFigure}
+          onChange={prefs.setBodyFigure}
+          options={[
+            { value: 'male', label: t('settings.bodyFigureMale') },
+            { value: 'female', label: t('settings.bodyFigureFemale') },
+          ]}
+        />
+      </Section>
+
       <Section title={t('settings.workoutSection')}>
         <Card padded={false}>
           <View style={styles.restRow}>

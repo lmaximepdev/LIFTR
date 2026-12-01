@@ -108,7 +108,7 @@ export default function ExerciseDetailScreen() {
       {tab === 'about' ? (
         <View style={styles.section}>
           <Card>
-            <MuscleMap primary={exercise.primaryMuscle} secondary={exercise.secondaryMuscles} labels={{ front: t('exercises.front'), back: t('exercises.back') }} />
+            <MuscleMap primary={exercise.primaryMuscle} secondary={exercise.secondaryMuscles} labels={{ front: t('exercises.front'), back: t('exercises.back'), primary: t('exercises.primaryMuscle'), secondary: t('exercises.secondaryMuscles') }} />
             <Text variant="footnote" color="textSecondary" align="center" style={styles.musclesText}>
               {[exercise.primaryMuscle, ...exercise.secondaryMuscles].map((m) => t(`muscles.${m}`)).join(' · ')}
             </Text>

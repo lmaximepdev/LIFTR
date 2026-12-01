@@ -24,6 +24,8 @@ export interface PreferencesState {
   autoStartRestTimer: boolean;
   /** Proposer de noter le ressenti (RPE 0–10) après chaque série validée. */
   askRpe: boolean;
+  /** Silhouette des schémas musculaires (retour n°26). */
+  bodyFigure: 'male' | 'female';
   setTheme: (theme: ThemePreference) => void;
   setLanguage: (language: LanguagePreference) => void;
   setUnits: (units: Units) => void;
@@ -32,6 +34,7 @@ export interface PreferencesState {
   setHaptics: (value: boolean) => void;
   setAutoStartRestTimer: (value: boolean) => void;
   setAskRpe: (value: boolean) => void;
+  setBodyFigure: (value: 'male' | 'female') => void;
 }
 
 export const usePreferences = create<PreferencesState>()(
@@ -45,6 +48,7 @@ export const usePreferences = create<PreferencesState>()(
       haptics: true,
       autoStartRestTimer: true,
       askRpe: true,
+      bodyFigure: 'male',
       setTheme: (theme) => set({ theme }),
       setLanguage: (language) => set({ language }),
       setUnits: (units) => set({ units }),
@@ -54,6 +58,7 @@ export const usePreferences = create<PreferencesState>()(
       setHaptics: (haptics) => set({ haptics }),
       setAutoStartRestTimer: (autoStartRestTimer) => set({ autoStartRestTimer }),
       setAskRpe: (askRpe) => set({ askRpe }),
+      setBodyFigure: (bodyFigure) => set({ bodyFigure }),
     }),
     { name: STORAGE_KEYS.preferences, storage: zustandStorage, version: 1 },
   ),

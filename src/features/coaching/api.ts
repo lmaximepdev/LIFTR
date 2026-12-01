@@ -2,7 +2,7 @@ import { unwrap, unwrapMaybe } from '@/lib/errors';
 import { mediaService } from '@/services/media/media-service';
 import type { LocalMediaFile, MediaRef, UploadProgress } from '@/services/media/types';
 import { supabase } from '@/services/supabase/client';
-import type { Database } from '@/types/database';
+import type { Database, Json } from '@/types/database';
 
 import { PROFILE_MINI, type MiniProfile } from '../social/api';
 
@@ -29,10 +29,6 @@ export async function saveCoachProfile(userId: string, input: CoachProfileInput,
   } else {
     unwrap(await supabase.from('coach_profiles').insert({ user_id: userId, ...input }).select('user_id'));
   }
-}
-
-export async function deleteCoachProfile(userId: string) {
-  unwrap(await supabase.from('coach_profiles').delete().eq('user_id', userId).select('user_id'));
 }
 
 export async function addCertification(coachId: string, input: { name: string; issuer: string | null; year: number | null }) {
@@ -213,3 +209,12 @@ export async function addVideoComment(input: { id: string; submissionId: string;
 export async function deleteVideoComment(id: string) {
   unwrap(await supabase.from('video_comments').delete().eq('id', id).select('id'));
 }
+
+/** Arrêter d'être coach : le serveur met fin aux suivis en cours (l'accès aux données des élèves cesse). */
+export const deleteCoachProfile = async () => {
+  unwrap(await supabase.rpc('delete_coach_profile'));
+};
+
+/** Programme créé directement pour un élève (pas de modèle dans « Mes programmes »). */
+export const createProgramForStudent = async (studentId: string, program: Json) =>
+  unwrap(await supabase.rpc('create_program_for_student', { p_student_id: studentId, p_program: program })) as string;

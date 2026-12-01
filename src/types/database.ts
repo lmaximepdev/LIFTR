@@ -47,14 +47,14 @@ isOneToOne: false
                   ]
                 },"body_measurements": {
                   Row: {
-                    "bodyweight_kg": number,"created_at": string,"id": string,"measured_on": string,"user_id": string
+                    "arm_cm": number | null,"body_fat_pct": number | null,"bodyweight_kg": number | null,"calf_cm": number | null,"chest_cm": number | null,"created_at": string,"hips_cm": number | null,"id": string,"measured_on": string,"neck_cm": number | null,"notes": string | null,"shoulders_cm": number | null,"thigh_cm": number | null,"updated_at": string,"user_id": string,"waist_cm": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "bodyweight_kg": number,"created_at"?: string,"id"?: string,"measured_on": string,"user_id": string
+                    "arm_cm"?: number | null,"body_fat_pct"?: number | null,"bodyweight_kg"?: number | null,"calf_cm"?: number | null,"chest_cm"?: number | null,"created_at"?: string,"hips_cm"?: number | null,"id"?: string,"measured_on": string,"neck_cm"?: number | null,"notes"?: string | null,"shoulders_cm"?: number | null,"thigh_cm"?: number | null,"updated_at"?: string,"user_id": string,"waist_cm"?: number | null
                   }
                   Update: {
-                    "bodyweight_kg"?: number,"created_at"?: string,"id"?: string,"measured_on"?: string,"user_id"?: string
+                    "arm_cm"?: number | null,"body_fat_pct"?: number | null,"bodyweight_kg"?: number | null,"calf_cm"?: number | null,"chest_cm"?: number | null,"created_at"?: string,"hips_cm"?: number | null,"id"?: string,"measured_on"?: string,"neck_cm"?: number | null,"notes"?: string | null,"shoulders_cm"?: number | null,"thigh_cm"?: number | null,"updated_at"?: string,"user_id"?: string,"waist_cm"?: number | null
                   }
                   Relationships: [
                     {
@@ -1046,8 +1046,14 @@ isOneToOne: false
 "create_post":
 { Args: { "p_post": Json }; Returns: string
                            },
+"create_program_for_student":
+{ Args: { "p_program": Json,"p_student_id": string }; Returns: string
+                           },
 "create_video_submission":
 { Args: { "p_exercise_id"?: string,"p_id"?: string,"p_media_id": string,"p_note"?: string,"p_relationship_id": string,"p_title": string,"p_workout_id"?: string }; Returns: string
+                           },
+"delete_coach_profile":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "delete_video_submission":
 { Args: { "p_submission_id": string }; Returns: Json

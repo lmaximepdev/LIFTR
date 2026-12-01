@@ -1,15 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
-import { BadgeCheck, Plus, ShieldQuestion, Trash2 } from 'lucide-react-native';
+import { BadgeCheck, LogOut, Plus, ShieldQuestion, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { NumericInput } from '@/components/ui/NumericInput';
-import { Button, Card, Chip, IconButton, LoadingView, Screen, Section, SwitchRow, Text, TextField, toast } from '@/components/ui';
+import { Button, Card, Chip, IconButton, LoadingView, Screen, Section, SwitchRow, Text, TextField, confirm, toast } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { addCertification, deleteCertification, saveCoachProfile } from '@/features/coaching/api';
-import { useCoachProfile } from '@/features/coaching/hooks';
+import { addCertification, deleteCertification, deleteCoachProfile, saveCoachProfile } from '@/features/coaching/api';
+import { useCoachProfile, useInvalidateCoaching } from '@/features/coaching/hooks';
 import { errorKey } from '@/lib/errors';
 import { queryKeys } from '@/lib/query-client';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -34,6 +34,7 @@ function CoachProfileForm({ userId, coach }: { userId: string; coach: CoachProfi
   const { t } = useTranslation();
   const { colors } = useTheme();
   const queryClient = useQueryClient();
+  const invalidateCoaching = useInvalidateCoaching();
   const exists = !!coach;
   const [professionalName, setProfessionalName] = useState(coach?.professional_name ?? '');
   const [headline, setHeadline] = useState(coach?.headline ?? '');
@@ -50,6 +51,26 @@ function CoachProfileForm({ userId, coach }: { userId: string; coach: CoachProfi
       queryClient.invalidateQueries({ queryKey: queryKeys.myProfile(userId) }),
       queryClient.invalidateQueries({ queryKey: ['profile'] }),
     ]);
+
+  // Retour n°14 : arrêter d'être coach (fin des suivis côté serveur, profil coach supprimé).
+  const stop = async () => {
+    const ok = await confirm({
+      title: t('coach.stopConfirmTitle'),
+      message: t('coach.stopConfirmBody'),
+      confirmLabel: t('coach.stop'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteCoachProfile();
+      await Promise.all([refresh(), invalidateCoaching()]);
+      toast.success(t('coach.stopped'));
+      router.dismissTo('/profile');
+    } catch (error) {
+      toast.error(t(errorKey(error)));
+    }
+  };
 
   const save = async () => {
     setSaving(true);
@@ -158,6 +179,17 @@ function CoachProfileForm({ userId, coach }: { userId: string; coach: CoachProfi
             <Text variant="footnote" color="textTertiary">
               {t('coach.declared')}
             </Text>
+          </Card>
+        </Section>
+      ) : null}
+
+      {exists ? (
+        <Section title={t('coach.stopTitle')}>
+          <Card style={styles.certForm}>
+            <Text variant="subhead" color="textSecondary">
+              {t('coach.stopBody')}
+            </Text>
+            <Button title={t('coach.stop')} icon={LogOut} variant="danger" fullWidth testID="coach-stop" onPress={() => void stop()} />
           </Card>
         </Section>
       ) : null}

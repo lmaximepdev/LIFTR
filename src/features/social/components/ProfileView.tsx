@@ -147,7 +147,7 @@ export function ProfileView({ username, header }: { username: string; header?: R
             {permissions.can_compare ? (
               <Button title={t('publicProfile.compare')} icon={Scale} variant="outline" size="sm" onPress={() => router.push(`/compare/${profile.username}`)} />
             ) : null}
-            <CoachingActions profileId={profile.id} displayName={profile.display_name} isCoach={profile.is_coach} coach={coach} coaching={data.coaching} />
+            <CoachingActions profileId={profile.id} displayName={profile.display_name} isCoach={profile.is_coach} coach={coach} coaching={data.coaching} links={data.coaching_links} />
           </View>
         ) : null}
 

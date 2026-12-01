@@ -326,7 +326,7 @@ export async function deleteProgram(id: string) {
 // ------------------------------------------------------------ Poids de corps
 export async function fetchBodyweight(userId: string) {
   return unwrap(
-    await supabase.from('body_measurements').select('id, measured_on, bodyweight_kg').eq('user_id', userId).order('measured_on', { ascending: false }).limit(60),
+    await supabase.from('body_measurements').select('id, measured_on, bodyweight_kg').eq('user_id', userId).not('bodyweight_kg', 'is', null).order('measured_on', { ascending: false }).limit(60),
   );
 }
 

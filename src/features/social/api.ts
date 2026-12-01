@@ -291,6 +291,12 @@ export async function fetchFollowRequests(userId: string) {
 }
 
 // ----------------------------------------------------------------- Profiles
+export interface CoachingLink {
+  relationship_id: string;
+  status: 'pending' | 'active';
+  initiated_by_me: boolean;
+}
+
 export interface ProfilePayload {
   profile: Database['public']['Tables']['profiles']['Row'];
   relationship: { is_me: boolean; following: 'none' | 'pending' | 'accepted'; followed_by: boolean; blocked_by_me: boolean };
@@ -306,6 +312,8 @@ export interface ProfilePayload {
     certifications: { id: string; name: string; issuer: string | null; year: number | null; verification_status: string }[];
   } | null;
   coaching: { relationship_id: string; status: string; role: 'coach' | 'student'; initiated_by_me: boolean } | null;
+  /** Les deux sens de coaching, indépendants (je coache cette personne / elle me coache). */
+  coaching_links?: { as_coach: CoachingLink | null; as_student: CoachingLink | null };
 }
 
 export async function fetchProfile(username: string) {

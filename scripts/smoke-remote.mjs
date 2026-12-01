@@ -156,6 +156,20 @@ async function main() {
     feltSave.error?.message ?? coachSets.error?.message ?? JSON.stringify(coachSets.data));
   const tooHard = await b.client.rpc('save_workout', { p_workout: workout(bench, [[80, 8, 11]], 0) });
   check('RPE hors de 0–10 refusé par le serveur', !!tooHard.error);
+  // Coaching v2 (retours 16 et 17) : programme créé pour l'élève, bilans partagés à la demande.
+  const studentProgram = await a.client.rpc('create_program_for_student', { p_student_id: b.id, p_program: { name: 'Vérification', duration_weeks: 4, days: [] } });
+  const seenProgram = studentProgram.data ? await b.client.from('training_programs').select('assigned_to').eq('id', studentProgram.data).single() : null;
+  const ownTemplates = await a.client.from('training_programs').select('id').eq('owner_id', a.id).is('assigned_to', null);
+  check('programme créé directement pour l’élève, sans modèle chez le coach',
+    !studentProgram.error && seenProgram?.data?.assigned_to === b.id && (ownTemplates.data ?? []).length === 0,
+    studentProgram.error?.message);
+  const checkin = await b.client.from('body_measurements').insert({ user_id: b.id, measured_on: new Date().toISOString().slice(0, 10), bodyweight_kg: 70, waist_cm: 78 });
+  const hiddenCheckin = await a.client.from('body_measurements').select('id').eq('user_id', b.id);
+  await b.client.rpc('update_coaching_sharing', { p_relationship_id: relationship.data, p_share_workouts: true, p_share_records: true, p_share_body_metrics: true });
+  const sharedCheckin = await a.client.from('body_measurements').select('waist_cm').eq('user_id', b.id);
+  check('bilan de l’élève visible par le coach seulement après partage',
+    !checkin.error && (hiddenCheckin.data ?? []).length === 0 && Number(sharedCheckin.data?.[0]?.waist_cm) === 78,
+    checkin.error?.message ?? JSON.stringify({ hidden: hiddenCheckin.data, shared: sharedCheckin.data }));
   const submissionId = randomUUID();
   const videoPath = `${b.id}/${submissionId}/video.mp4`;
   const video = await b.client.storage.from('coach-videos').upload(videoPath, mp4(), { contentType: 'video/mp4' });
@@ -198,6 +212,14 @@ async function main() {
   check('le destinataire peut écouter le vocal', listenFetch?.status === 200, listen.error?.message ?? `HTTP ${listenFetch?.status}`);
   const eavesdrop = await c.client.storage.from('message-audio').createSignedUrl(voicePath, 60);
   check('un inconnu ne peut pas écouter le vocal', !!eavesdrop.error);
+
+  // --- Ne plus être coach (retour 14) -----------------------------------------
+  const stop = await a.client.rpc('delete_coach_profile');
+  const afterStop = await a.client.from('coaching_relationships').select('status').eq('id', relationship.data).single();
+  const lostAccess = await a.client.from('body_measurements').select('id').eq('user_id', b.id);
+  check('ne plus être coach : suivis terminés et accès aux bilans retiré',
+    !stop.error && afterStop.data?.status === 'ended' && (lostAccess.data ?? []).length === 0,
+    stop.error?.message ?? afterStop.data?.status);
 }
 
 async function cleanup() {

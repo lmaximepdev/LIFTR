@@ -115,6 +115,13 @@ async function main() {
   warm.exercises.push({ ...workout(bench, [[60, 5]], 0).exercises[0] });
   const warmSave = await a.client.rpc('save_workout', { p_workout: warm });
   const warmTotals = await a.client.from('workouts').select('total_volume_kg, total_sets, exercise_count').eq('id', warm.id).single();
+  // Pause (retour 24) : exclue de la durée enregistrée.
+  const pausedWorkout = { ...workout(bench, [[50, 10]], 0), paused_seconds: 600 };
+  const pausedSave = await a.client.rpc('save_workout', { p_workout: pausedWorkout });
+  const pausedRow = await a.client.from('workouts').select('duration_seconds, paused_seconds').eq('id', pausedWorkout.id).single();
+  check('pause exclue de la durée de la séance',
+    !pausedSave.error && pausedRow.data?.duration_seconds === 50 * 60 - 600 && pausedRow.data?.paused_seconds === 600,
+    pausedSave.error?.message ?? JSON.stringify(pausedRow.data));
   check('échauffement exclu du volume et des totaux',
     !warmSave.error && Number(warmTotals.data?.total_volume_kg) === 300 && warmTotals.data?.total_sets === 1 && warmTotals.data?.exercise_count === 1,
     warmSave.error?.message ?? JSON.stringify(warmTotals.data));

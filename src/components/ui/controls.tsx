@@ -84,7 +84,7 @@ export function SegmentedControl<T extends string>({
             }}
             style={[styles.segment, { borderRadius: radius.sm, backgroundColor: active ? colors.surfaceElevated : 'transparent' }]}
           >
-            <Text variant="subheadMedium" color={active ? 'text' : 'textSecondary'} numberOfLines={1}>
+            <Text variant="subheadMedium" color={active ? 'text' : 'textSecondary'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {option.label}
             </Text>
           </Pressable>

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
-import { router, Stack } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import * as VideoThumbnails from 'expo-video-thumbnails';
 import { Camera, Film, Lock } from 'lucide-react-native';
 import { useState } from 'react';
@@ -26,6 +26,7 @@ export default function SendVideoScreen() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const overview = useCoachingOverview();
+  const { relationshipId } = useLocalSearchParams<{ relationshipId?: string }>();
   const [video, setVideo] = useState<LocalMediaFile | null>(null);
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
@@ -35,7 +36,8 @@ export default function SendVideoScreen() {
   const limits = MEDIA_LIMITS.coachVideo;
 
   if (overview.isLoading) return <LoadingView />;
-  const relationship = overview.activeCoach;
+  // Plusieurs coachs possibles : la vidéo part au coach choisi dans « Mon coach » (retour n°15).
+  const relationship = overview.asStudent.find((r) => r.id === relationshipId && r.status === 'active') ?? overview.activeCoach;
   if (!relationship) {
     return (
       <Screen>

@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Lock, Plus, Video } from 'lucide-react-native';
-import { useMemo } from 'react';
+import { Copy, Lock, Plus, Ruler, Video } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { Avatar, Button, Card, EmptyState, ListRow, LoadingView, Pill, Screen, Section, Text, confirm, toast } from '@/components/ui';
+import { Avatar, Button, Card, EmptyState, ListRow, LoadingView, Pill, Screen, Section, SegmentedControl, Text, confirm, toast } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { BodyProgress } from '@/features/body/components/BodyProgress';
+import { useCheckins } from '@/features/body/hooks';
 import { endCoaching } from '@/features/coaching/api';
 import { useCoachingOverview, useInvalidateCoaching, useSubmissions } from '@/features/coaching/hooks';
 import { usePreferences } from '@/features/settings/preferences-store';
@@ -31,6 +33,8 @@ export default function StudentDetailScreen() {
     queryFn: () => fetchWorkoutHistory(id, {}, null, 10),
   });
   const records = useQuery({ queryKey: ['records', id], enabled: !!relationship?.share_records, queryFn: () => fetchCurrentRecords(id) });
+  const checkins = useCheckins(id, !!relationship?.share_body_metrics);
+  const [tab, setTab] = useState<'program' | 'checkins' | 'workouts' | 'videos'>('program');
   const library = useExerciseLibrary();
   const submissions = useSubmissions('coach');
   const programs = usePrograms();
@@ -78,80 +82,130 @@ export default function StudentDetailScreen() {
         </View>
       </Card>
 
-      <Section title={t('coach.videos')}>
-        {videos.length === 0 ? (
-          <Card>
-            <Text variant="subhead" color="textSecondary">
-              {t('coach.noVideos')}
-            </Text>
-          </Card>
-        ) : (
-          <Card padded={false}>
-            {videos.map((v) => (
-              <ListRow key={v.id} icon={Video} title={v.title} subtitle={relativeTime(v.created_at, i18n.language)} value={t(`video.status.${v.status}`)} onPress={() => router.push(`/video/${v.id}`)} />
-            ))}
-          </Card>
-        )}
-      </Section>
+      <SegmentedControl
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'program', label: t('coach.tabProgram') },
+          { value: 'checkins', label: t('coach.tabCheckins') },
+          { value: 'workouts', label: t('coach.tabWorkouts') },
+          { value: 'videos', label: t('coach.tabVideos') },
+        ]}
+      />
 
-      <Section
-        title={t('programs.title')}
-        action={<Button title={t('coach.assignProgram')} icon={Plus} variant="ghost" size="sm" onPress={() => router.push(`/coach/assign?studentId=${id}`)} />}
-      >
-        {assigned.length === 0 ? (
-          <Card>
-            <Text variant="subhead" color="textSecondary">
-              {t('programs.empty')}
-            </Text>
-          </Card>
-        ) : (
-          <Card padded={false}>
-            {assigned.map((p) => (
-              <ListRow key={p.id} title={p.name} value={t(`programs.status.${p.status}`)} onPress={() => router.push(`/programs/${p.id}`)} />
-            ))}
-          </Card>
-        )}
-      </Section>
+      {tab === 'program' ? (
+        <Section title={t('coach.studentPrograms', { name: student.display_name })}>
+          {assigned.length === 0 ? (
+            <Card>
+              <Text variant="subhead" color="textSecondary">
+                {t('coach.noStudentProgram')}
+              </Text>
+            </Card>
+          ) : (
+            <Card padded={false}>
+              {assigned.map((p) => (
+                <ListRow key={p.id} title={p.name} value={t(`programs.status.${p.status}`)} onPress={() => router.push(`/programs/${p.id}`)} />
+              ))}
+            </Card>
+          )}
+          <Button
+            title={t('coach.createForStudent')}
+            icon={Plus}
+            fullWidth
+            testID="create-student-program"
+            onPress={() => router.push({ pathname: '/programs/edit', params: { studentId: id, studentName: student.display_name } })}
+          />
+          <Button title={t('coach.copyTemplate')} icon={Copy} variant="secondary" fullWidth onPress={() => router.push(`/coach/assign?studentId=${id}`)} />
+          <Text variant="footnote" color="textTertiary">
+            {t('coach.studentProgramsHint')}
+          </Text>
+        </Section>
+      ) : null}
 
-      <Section title={t('coach.studentRecords')}>
-        {!relationship.share_records ? (
-          <Card>
-            <Text variant="subhead" color="textSecondary">
-              {t('coach.notShared')}
-            </Text>
-          </Card>
-        ) : topRecords.length === 0 ? (
-          <Card>
-            <Text variant="subhead" color="textSecondary">
-              {t('records.empty')}
-            </Text>
-          </Card>
-        ) : (
-          <Card padded={false}>
-            {topRecords.map((r) => (
-              <ListRow key={r.exercise_id} title={library.byId.get(r.exercise_id)?.name ?? '—'} value={formatWeight(Number(r.value), units)} />
-            ))}
-          </Card>
-        )}
-      </Section>
+      {tab === 'checkins' ? (
+        <Section title={t('coach.tabCheckins')}>
+          {!relationship.share_body_metrics ? (
+            <EmptyState compact icon={Lock} title={t('body.notShared', { name: student.display_name })} message={t('body.notSharedHint')} />
+          ) : checkins.isLoading ? (
+            <LoadingView />
+          ) : (checkins.data ?? []).length === 0 ? (
+            <EmptyState compact icon={Ruler} title={t('body.emptyOther', { name: student.display_name })} />
+          ) : (
+            <>
+              <BodyProgress checkins={checkins.data ?? []} />
+              <Button
+                title={t('body.history')}
+                variant="secondary"
+                fullWidth
+                onPress={() => router.push({ pathname: '/body', params: { userId: id, name: student.display_name, shared: '1' } })}
+              />
+            </>
+          )}
+        </Section>
+      ) : null}
 
-      <Section title={t('coach.studentWorkouts')}>
-        {!relationship.share_workouts ? (
-          <Card>
-            <Text variant="subhead" color="textSecondary">
-              {t('coach.notShared')}
-            </Text>
-          </Card>
-        ) : (workouts.data ?? []).length === 0 ? (
-          <Card>
-            <Text variant="subhead" color="textSecondary">
-              {t('history.empty')}
-            </Text>
-          </Card>
-        ) : (
-          (workouts.data ?? []).map((w) => <WorkoutCard key={w.id} workout={w} />)
-        )}
-      </Section>
+      {tab === 'videos' ? (
+        <Section title={t('coach.videos')}>
+          {videos.length === 0 ? (
+            <Card>
+              <Text variant="subhead" color="textSecondary">
+                {t('coach.noVideos')}
+              </Text>
+            </Card>
+          ) : (
+            <Card padded={false}>
+              {videos.map((v) => (
+                <ListRow key={v.id} icon={Video} title={v.title} subtitle={relativeTime(v.created_at, i18n.language)} value={t(`video.status.${v.status}`)} onPress={() => router.push(`/video/${v.id}`)} />
+              ))}
+            </Card>
+          )}
+        </Section>
+      ) : null}
+
+      {tab === 'workouts' ? (
+        <>
+          <Section title={t('coach.studentRecords')}>
+            {!relationship.share_records ? (
+              <Card>
+                <Text variant="subhead" color="textSecondary">
+                  {t('coach.notShared')}
+                </Text>
+              </Card>
+            ) : topRecords.length === 0 ? (
+              <Card>
+                <Text variant="subhead" color="textSecondary">
+                  {t('records.empty')}
+                </Text>
+              </Card>
+            ) : (
+              <Card padded={false}>
+                {topRecords.map((r) => (
+                  <ListRow key={r.exercise_id} title={library.byId.get(r.exercise_id)?.name ?? '—'} value={formatWeight(Number(r.value), units)} />
+                ))}
+              </Card>
+            )}
+          </Section>
+
+          <Section title={t('coach.studentWorkouts')}>
+            {!relationship.share_workouts ? (
+              <Card>
+                <Text variant="subhead" color="textSecondary">
+                  {t('coach.notShared')}
+                </Text>
+              </Card>
+            ) : (workouts.data ?? []).length === 0 ? (
+              <Card>
+                <Text variant="subhead" color="textSecondary">
+                  {t('history.empty')}
+                </Text>
+              </Card>
+            ) : (
+              (workouts.data ?? []).map((w) => <WorkoutCard key={w.id} workout={w} />)
+            )}
+          </Section>
+
+        </>
+      ) : null}
 
       <Button title={t('coach.end')} variant="danger" fullWidth onPress={() => void end()} />
     </Screen>

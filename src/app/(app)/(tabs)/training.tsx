@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { BarChart3, CalendarDays, Check, ChevronRight, Dumbbell, History, ListChecks, Play, Plus, RefreshCw, Trophy } from 'lucide-react-native';
+import { BarChart3, CalendarDays, Check, ChevronRight, Dumbbell, History, ListChecks, Play, Plus, RefreshCw, Ruler, Trophy } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -244,6 +244,7 @@ export default function TrainingScreen() {
             { icon: BarChart3, label: t('training.stats'), href: '/stats' },
             { icon: CalendarDays, label: t('training.programs'), href: '/programs' },
             { icon: ListChecks, label: t('training.routines'), href: '/routines' },
+            { icon: Ruler, label: t('body.title'), href: '/body' },
           ].map(({ icon: Icon, label, href }) => (
             <Pressable
               key={href}

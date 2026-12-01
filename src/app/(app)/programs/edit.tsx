@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Plus, Trash2 } from 'lucide-react-native';
 import { useLayoutEffect, useState } from 'react';
@@ -6,24 +7,27 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { NumericInput } from '@/components/ui/NumericInput';
 import { Button, Card, Chip, ErrorState, IconButton, LoadingView, Screen, Text, TextField, toast } from '@/components/ui';
+import { createProgramForStudent } from '@/features/coaching/api';
 import { usePreferences } from '@/features/settings/preferences-store';
 import { exerciseName } from '@/features/training/api';
 import { fromDisplayWeight, toDisplayWeight } from '@/features/training/calc';
 import { isRepsRangeValid, repsPayload, useEditorStore, type DraftProgramDay, type DraftProgramExercise } from '@/features/training/editor-store';
 import { useLanguage, useProgram, useSaveProgram } from '@/features/training/hooks';
 import { AppError, errorKey } from '@/lib/errors';
+import { queryKeys } from '@/lib/query-client';
 import { uuid } from '@/lib/uuid';
 import { useTheme } from '@/theme/ThemeProvider';
+import type { Json } from '@/types/database';
 
 export default function ProgramEditorScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, studentId, studentName } = useLocalSearchParams<{ id?: string; studentId?: string; studentName?: string }>();
   const program = useProgram(id);
   if (id && !program.data) {
     return program.isLoading ? <LoadingView /> : <ErrorState error={program.error ?? new AppError('notFound')} onRetry={() => void program.refetch()} />;
   }
   // L'éditeur s'initialise une seule fois avec les données chargées : un
   // rafraîchissement en arrière-plan n'écrase jamais les modifications en cours.
-  return <ProgramEditor key={id ?? 'new'} id={id} program={program.data ?? null} />;
+  return <ProgramEditor key={id ?? 'new'} id={id} program={program.data ?? null} student={!id && studentId ? { id: studentId, name: studentName ?? '' } : null} />;
 }
 
 type ProgramData = NonNullable<ReturnType<typeof useProgram>['data']>;
@@ -53,8 +57,9 @@ function draftDays(program: ProgramData | null, lang: string): DraftProgramDay[]
     }));
 }
 
-function ProgramEditor({ id, program }: { id?: string; program: ProgramData | null }) {
+function ProgramEditor({ id, program, student }: { id?: string; program: ProgramData | null; student: { id: string; name: string } | null }) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const { colors, radius, typography } = useTheme();
   const lang = useLanguage();
   const units = usePreferences((s) => s.units);
@@ -96,7 +101,7 @@ function ProgramEditor({ id, program }: { id?: string; program: ProgramData | nu
       return;
     }
     try {
-      const savedId = await save.mutateAsync({
+      const payload = {
         id,
         name,
         description,
@@ -116,7 +121,17 @@ function ProgramEditor({ id, program }: { id?: string; program: ProgramData | nu
             instructions: e.instructions,
           })),
         })),
-      });
+      };
+      // Retour n°17 : programme créé directement pour un élève (il n'apparaît pas dans « Mes programmes »).
+      const savedId = student
+        ? await createProgramForStudent(student.id, { ...payload, id: undefined } as unknown as Json)
+        : await save.mutateAsync(payload);
+      if (student) {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.programs }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.coaching }),
+        ]);
+      }
       toast.success(t('common.saved'));
       router.replace(`/programs/${savedId}`);
     } catch (error) {
@@ -126,7 +141,7 @@ function ProgramEditor({ id, program }: { id?: string; program: ProgramData | nu
 
   return (
     <Screen scroll edges={['bottom']} contentStyle={styles.content}>
-      <Stack.Screen options={{ title: id ? t('programs.edit') : t('programs.new') }} />
+      <Stack.Screen options={{ title: id ? t('programs.edit') : student ? t('programs.newFor', { name: student.name }) : t('programs.new') }} />
       <TextField label={t('programs.name')} value={name} onChangeText={setName} maxLength={80} />
       <TextField label={`${t('programs.description')} (${t('common.optional')})`} value={description} onChangeText={setDescription} multiline maxLength={2000} />
       <View style={styles.row}>

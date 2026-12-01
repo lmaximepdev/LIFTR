@@ -8,6 +8,7 @@ import { queryKeys } from '@/lib/query-client';
 import * as api from './api';
 import type { KnownBests } from './calc';
 import type { Exercise } from './types';
+import { startOfIsoWeek } from './week';
 
 export function useLanguage(): string {
   const { i18n } = useTranslation();
@@ -192,4 +193,15 @@ export function useSaveProgram() {
 export function useBodyweight() {
   const { user } = useAuth();
   return useQuery({ queryKey: queryKeys.bodyweight, enabled: !!user, queryFn: () => api.fetchBodyweight(user!.id) });
+}
+
+/** Séances de la semaine en cours (clé sous « workouts » : rafraîchie après chaque synchronisation). */
+export function useWeekWorkouts() {
+  const { user } = useAuth();
+  const since = startOfIsoWeek().toISOString();
+  return useQuery({
+    queryKey: ['workouts', 'week', user?.id, since],
+    enabled: !!user,
+    queryFn: () => api.fetchWeekWorkouts(user!.id, since),
+  });
 }

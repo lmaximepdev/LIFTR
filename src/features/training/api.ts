@@ -5,6 +5,7 @@ import { supabase } from '@/services/supabase/client';
 import type { Json, Tables } from '@/types/database';
 
 import type { Exercise, MuscleGroup, PreviousSet, RecordType } from './types';
+import type { WeekWorkout } from './week';
 
 type ExerciseRow = Tables<'exercises'>;
 type Translations = Record<string, { name?: string; description?: string; instructions?: string[] } | undefined>;
@@ -335,5 +336,17 @@ export async function upsertBodyweight(userId: string, measuredOn: string, kg: n
       .from('body_measurements')
       .upsert({ user_id: userId, measured_on: measuredOn, bodyweight_kg: kg }, { onConflict: 'user_id,measured_on' })
       .select('id'),
+  );
+}
+
+/** Séances de l'utilisateur depuis `since` (début de semaine) : pour cocher les jours réalisés. */
+export async function fetchWeekWorkouts(userId: string, since: string): Promise<WeekWorkout[]> {
+  return unwrap(
+    await supabase
+      .from('workouts')
+      .select('id, started_at, program_id, program_day_id')
+      .eq('user_id', userId)
+      .gte('started_at', since)
+      .order('started_at'),
   );
 }

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { BarChart3, CalendarDays, ChevronRight, Dumbbell, History, ListChecks, Play, Plus, RefreshCw, Trophy } from 'lucide-react-native';
+import { BarChart3, CalendarDays, Check, ChevronRight, Dumbbell, History, ListChecks, Play, Plus, RefreshCw, Trophy } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -11,8 +11,10 @@ import { usePreferences } from '@/features/settings/preferences-store';
 import { useActiveWorkout } from '@/features/training/active-workout-store';
 import { exerciseName } from '@/features/training/api';
 import { formatDuration, formatVolume, isoWeekday } from '@/features/training/calc';
-import { useLanguage, usePrograms, useTemplates, useTrainingStats } from '@/features/training/hooks';
+import { WeekStrip } from '@/features/training/components/WeekStrip';
+import { useLanguage, usePrograms, useTemplates, useTrainingStats, useWeekWorkouts } from '@/features/training/hooks';
 import { planFromProgramDay, planFromTemplate, useStartWorkout } from '@/features/training/start';
+import { workoutsByWeekday } from '@/features/training/week';
 import { useNow } from '@/hooks/useNow';
 import { processSyncQueue, usePendingWorkouts, useSyncQueue } from '@/services/sync/sync-queue';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -39,11 +41,23 @@ export default function TrainingScreen() {
   );
   const today = isoWeekday();
   const thisWeek = stats.data?.weeks[stats.data.weeks.length - 1];
+  // Jours de la semaine déjà réalisés (serveur + séances encore en attente d'envoi) : retour n°18.
+  const weekWorkouts = useWeekWorkouts();
+  const byDay = useMemo(
+    () =>
+      workoutsByWeekday([
+        ...(weekWorkouts.data ?? []),
+        ...pending.map((p) => ({ id: p.payload.id, started_at: p.payload.started_at, program_id: p.payload.program_id, program_day_id: p.payload.program_day_id })),
+      ]),
+    [weekWorkouts.data, pending],
+  );
+  const doneDays = useMemo(() => new Set(byDay.keys()), [byDay]);
 
   const refresh = () => {
     void templates.refetch();
     void programs.refetch();
     void stats.refetch();
+    void weekWorkouts.refetch();
     void processSyncQueue();
   };
 
@@ -103,6 +117,12 @@ export default function TrainingScreen() {
           </Card>
         ) : null}
 
+        {activePrograms.length === 0 ? (
+          <Card>
+            <WeekStrip planned={new Set()} done={doneDays} today={today} />
+          </Card>
+        ) : null}
+
         <View style={styles.statsRow}>
           <Card style={styles.flex}>
             <StatTile label={t('training.thisWeek')} value={String(thisWeek?.workouts ?? 0)} unit={t('units.workouts', { count: thisWeek?.workouts ?? 0 }).replace(/^\d+\s/, '')} />
@@ -114,6 +134,7 @@ export default function TrainingScreen() {
 
         {activePrograms.map((program) => {
           const day = program.program_days.find((d) => d.weekday === today);
+          const dayDone = !!day && (byDay.get(today) ?? []).some((w) => w.program_day_id === day.id);
           const owner = program.owner as { display_name: string } | null;
           return (
             <Section key={program.id} title={t('training.activeProgram')}>
@@ -136,40 +157,26 @@ export default function TrainingScreen() {
                   </View>
                   <ChevronRight size={20} color={colors.textTertiary} />
                 </Pressable>
-                <View style={styles.week}>
-                  {(t('programs.weekdaysShort', { returnObjects: true }) as string[]).map((label, index) => {
-                    const weekday = index + 1;
-                    const hasDay = program.program_days.some((d) => d.weekday === weekday);
-                    const isToday = weekday === today;
-                    return (
-                      <View
-                        key={weekday}
-                        style={[
-                          styles.weekDay,
-                          {
-                            borderRadius: radius.sm,
-                            backgroundColor: hasDay ? colors.accentMuted : colors.surfaceElevated,
-                            borderColor: isToday ? colors.accentText : 'transparent',
-                          },
-                        ]}
-                      >
-                        <Text variant="caption" color={hasDay ? 'accentText' : 'textTertiary'}>
-                          {label}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                </View>
+                <WeekStrip planned={new Set(program.program_days.map((d) => d.weekday))} done={doneDays} today={today} />
                 {day ? (
                   <>
                     <Text variant="subheadMedium">{t('training.todayIs', { title: day.title })}</Text>
                     <Text variant="footnote" color="textSecondary" numberOfLines={2}>
                       {day.program_exercises.map((pe) => (pe.exercise ? exerciseName(pe.exercise, lang) : '')).join(' · ')}
                     </Text>
+                    {dayDone ? (
+                      <View style={styles.doneRow} testID="today-done">
+                        <Check size={16} color={colors.success} strokeWidth={3} />
+                        <Text variant="subheadMedium" style={{ color: colors.success }}>
+                          {t('training.todayDone')}
+                        </Text>
+                      </View>
+                    ) : null}
                     <Button
-                      title={t('programs.startDay')}
+                      title={dayDone ? t('training.redoDay') : t('programs.startDay')}
                       icon={Play}
                       size="sm"
+                      variant={dayDone ? 'secondary' : 'primary'}
                       onPress={() =>
                         void startWorkout({
                           title: day.title,
@@ -271,8 +278,7 @@ const styles = StyleSheet.create({
   activeCard: { gap: 12, borderWidth: 1.5 },
   pendingCard: { gap: 8 },
   statsRow: { flexDirection: 'row', gap: 12 },
-  week: { flexDirection: 'row', gap: 6, marginVertical: 12 },
-  weekDay: { flex: 1, height: 30, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
+  doneRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: { width: '47.5%', flexGrow: 1, padding: 16, gap: 10, borderWidth: StyleSheet.hairlineWidth },
 });

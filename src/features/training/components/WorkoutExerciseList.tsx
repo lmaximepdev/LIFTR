@@ -16,6 +16,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import type { fetchWorkoutDetail } from '../api';
 import { exerciseName } from '../api';
 import { formatDuration, formatWeight } from '../calc';
+import { formatRpe } from '../rpe';
 import { useLanguage } from '../hooks';
 import type { SetType, TrackingType } from '../types';
 import { setLabels } from './ExerciseCard';
@@ -69,9 +70,14 @@ export function WorkoutExerciseList({ workout, showNotes = true }: Props) {
                 <Text variant="subheadMedium" color={s.set_type === 'warmup' ? 'warning' : 'textSecondary'} style={styles.setLabel} tabular>
                   {labels[i]}
                 </Text>
-                <Text variant="bodyMedium" tabular>
+                <Text variant="bodyMedium" tabular style={styles.flex}>
                   {setText(s, we.exercise!.tracking_type)}
                 </Text>
+                {formatRpe(s.rpe) ? (
+                  <Text variant="caption" color="textSecondary" tabular accessibilityLabel={`RPE ${formatRpe(s.rpe)}`}>
+                    RPE {formatRpe(s.rpe)}
+                  </Text>
+                ) : null}
               </View>
             ))}
           </Card>

@@ -22,6 +22,8 @@ export interface PreferencesState {
   haptics: boolean;
   /** Démarrer automatiquement le chrono de repos après une série validée. */
   autoStartRestTimer: boolean;
+  /** Proposer de noter le ressenti (RPE 0–10) après chaque série validée. */
+  askRpe: boolean;
   setTheme: (theme: ThemePreference) => void;
   setLanguage: (language: LanguagePreference) => void;
   setUnits: (units: Units) => void;
@@ -29,6 +31,7 @@ export interface PreferencesState {
   setKeepScreenAwake: (value: boolean) => void;
   setHaptics: (value: boolean) => void;
   setAutoStartRestTimer: (value: boolean) => void;
+  setAskRpe: (value: boolean) => void;
 }
 
 export const usePreferences = create<PreferencesState>()(
@@ -41,6 +44,7 @@ export const usePreferences = create<PreferencesState>()(
       keepScreenAwake: true,
       haptics: true,
       autoStartRestTimer: true,
+      askRpe: true,
       setTheme: (theme) => set({ theme }),
       setLanguage: (language) => set({ language }),
       setUnits: (units) => set({ units }),
@@ -49,6 +53,7 @@ export const usePreferences = create<PreferencesState>()(
       setKeepScreenAwake: (keepScreenAwake) => set({ keepScreenAwake }),
       setHaptics: (haptics) => set({ haptics }),
       setAutoStartRestTimer: (autoStartRestTimer) => set({ autoStartRestTimer }),
+      setAskRpe: (askRpe) => set({ askRpe }),
     }),
     { name: STORAGE_KEYS.preferences, storage: zustandStorage, version: 1 },
   ),

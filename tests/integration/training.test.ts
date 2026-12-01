@@ -99,6 +99,20 @@ describe('Entraînement : séances, séries, records', () => {
     expect(byType.max_set_volume).toBe(640); // 80 × 8
   });
 
+  it('enregistre le ressenti (RPE) de 0 à 10 sur chaque série (retour n°13)', async () => {
+    const user = await createUser('rpe');
+    const bench = await exerciseId(user.client, 'barbell_bench_press');
+    const ok = buildWorkout([{ exercise_id: bench, sets: [{ weight_kg: 40, reps: 10, rpe: 0 } as never, { weight_kg: 80, reps: 8, rpe: 8.5 } as never] }]);
+    const { error } = await user.client.rpc('save_workout', { p_workout: ok });
+    expect(error).toBeNull();
+    const { data: sets } = await user.client.from('workout_sets').select('rpe').eq('workout_id', ok.id).order('position');
+    expect(sets?.map((s) => Number(s.rpe))).toEqual([0, 8.5]);
+    const invalid = buildWorkout([{ exercise_id: bench, sets: [{ weight_kg: 80, reps: 8, rpe: 11 } as never] }]);
+    const refused = await user.client.rpc('save_workout', { p_workout: invalid });
+    expect(refused.error).not.toBeNull();
+    await deleteUser(user);
+  });
+
   it('recalcule les records après suppression de la séance du record', async () => {
     const workout = buildWorkout([{ exercise_id: bench, sets: [{ weight_kg: 100, reps: 1 }] }],
       { started_at: new Date(Date.now() - 1.5 * 86400000).toISOString() });

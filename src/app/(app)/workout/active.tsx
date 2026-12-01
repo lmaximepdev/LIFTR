@@ -13,6 +13,7 @@ import { useActiveWorkout } from '@/features/training/active-workout-store';
 import { formatDuration, formatVolume, workoutTotals } from '@/features/training/calc';
 import { ExerciseCard } from '@/features/training/components/ExerciseCard';
 import { RestTimerBar } from '@/features/training/components/RestTimerBar';
+import { RpeSheet } from '@/features/training/components/RpeSheet';
 import { useKnownBests, useLastPerformance } from '@/features/training/hooks';
 import { countCompletedSets, hasIncompleteSets } from '@/features/training/payload';
 import { useNow } from '@/hooks/useNow';
@@ -144,6 +145,7 @@ export default function ActiveWorkoutScreen() {
           <Button title={t('workout.discard')} variant="danger" fullWidth onPress={() => void discard()} />
       </KeyboardAwareScrollView>
       <RestTimerBar />
+      <RpeSheet />
     </SafeAreaView>
   );
 }

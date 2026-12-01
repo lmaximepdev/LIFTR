@@ -93,6 +93,8 @@ export default function PreferencesScreen() {
           <Divider inset={16} />
           <SwitchRow title={t('settings.autoRest')} value={prefs.autoStartRestTimer} onValueChange={prefs.setAutoStartRestTimer} />
           <Divider inset={16} />
+          <SwitchRow title={t('settings.askRpe')} subtitle={t('settings.askRpeHint')} value={prefs.askRpe} onValueChange={prefs.setAskRpe} />
+          <Divider inset={16} />
           <SwitchRow title={t('settings.keepAwake')} value={prefs.keepScreenAwake} onValueChange={prefs.setKeepScreenAwake} />
           <Divider inset={16} />
           <SwitchRow title={t('settings.haptics')} value={prefs.haptics} onValueChange={prefs.setHaptics} />

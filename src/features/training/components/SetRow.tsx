@@ -1,4 +1,4 @@
-import { Check, Trophy } from 'lucide-react-native';
+import { Check, Gauge, Trophy } from 'lucide-react-native';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -7,6 +7,7 @@ import { NumericInput } from '@/components/ui/NumericInput';
 import { Text } from '@/components/ui/Text';
 import { triggerHaptic } from '@/components/ui/Button';
 import { fromDisplayWeight, toDisplayWeight, formatDuration, isLivePersonalRecord, type KnownBests } from '@/features/training/calc';
+import { formatRpe, rpeTone } from '@/features/training/rpe';
 import type { ActiveSet, PreviousSet, TrackingType } from '@/features/training/types';
 import { useTheme } from '@/theme/ThemeProvider';
 import { layout } from '@/theme/tokens';
@@ -21,6 +22,8 @@ interface SetRowProps {
   onChange: (patch: Partial<ActiveSet>) => void;
   onToggle: (fallback: Partial<Pick<ActiveSet, 'weightKg' | 'reps' | 'durationSeconds'>>) => void;
   onOpenMenu: () => void;
+  /** Noter / modifier le ressenti (RPE) d'une série validée. */
+  onEditRpe?: () => void;
 }
 
 export function previousLabel(previous: PreviousSet | undefined, tracking: TrackingType, units: 'kg' | 'lb'): string {
@@ -33,7 +36,7 @@ export function previousLabel(previous: PreviousSet | undefined, tracking: Track
   return `${sign}${weight}×${previous.reps ?? '–'}`;
 }
 
-export const SetRow = memo(function SetRow({ set, label, tracking, units, previous, bests, onChange, onToggle, onOpenMenu }: SetRowProps) {
+export const SetRow = memo(function SetRow({ set, label, tracking, units, previous, bests, onChange, onToggle, onOpenMenu, onEditRpe }: SetRowProps) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   const showWeight = tracking === 'weight_reps' || tracking === 'weighted_bodyweight' || tracking === 'assisted_bodyweight';
@@ -56,8 +59,10 @@ export const SetRow = memo(function SetRow({ set, label, tracking, units, previo
     });
   };
 
+  const rpe = formatRpe(set.rpe);
   return (
-    <View style={[styles.row, { backgroundColor: set.completed ? colors.accentMuted : 'transparent', borderRadius: radius.sm }]}>
+    <View style={{ backgroundColor: set.completed ? colors.accentMuted : 'transparent', borderRadius: radius.sm }}>
+    <View style={styles.row}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${t('workout.set')} ${label}, ${t('workout.setType')}`}
@@ -126,6 +131,21 @@ export const SetRow = memo(function SetRow({ set, label, tracking, units, previo
         <Check size={20} color={set.completed ? colors.onAccent : colors.textTertiary} strokeWidth={3} />
       </Pressable>
     </View>
+    {set.completed && onEditRpe ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={rpe ? `RPE ${rpe}, ${t('rpe.edit')}` : t('rpe.add')}
+        onPress={onEditRpe}
+        hitSlop={6}
+        style={styles.rpeLine}
+      >
+        <Gauge size={13} color={rpe ? colors[rpeTone(Number(set.rpe))] : colors.textTertiary} />
+        <Text variant="caption" color={rpe ? 'textSecondary' : 'textTertiary'}>
+          {rpe ? `RPE ${rpe}` : t('rpe.add')}
+        </Text>
+      </Pressable>
+    ) : null}
+    </View>
   );
 });
 
@@ -134,4 +154,5 @@ const styles = StyleSheet.create({
   setCell: { width: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   previousCell: { width: 64, alignItems: 'center' },
   check: { width: 44, height: 40, alignItems: 'center', justifyContent: 'center' },
+  rpeLine: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', paddingHorizontal: 8, paddingBottom: 4 },
 });

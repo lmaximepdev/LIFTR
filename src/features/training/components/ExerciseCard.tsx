@@ -13,6 +13,7 @@ import { cancelRestEnd, scheduleRestEnd } from '@/services/notifications/local';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { SetRow } from './SetRow';
+import { useRpePrompt } from '../rpe';
 
 const REST_PRESETS = [0, 30, 45, 60, 90, 120, 150, 180, 240, 300];
 
@@ -56,8 +57,20 @@ export function ExerciseCard({ exercise, index, count, previous, bests }: Exerci
         ? `-${units}`
         : units;
 
+  const askRpe = (setId: string) => {
+    const index = exercise.sets.findIndex((s) => s.id === setId);
+    useRpePrompt.getState().open({
+      exerciseId: exercise.id,
+      setId,
+      exerciseName: exercise.name,
+      setLabel: labels[index] ?? String(index + 1),
+      current: exercise.sets[index]?.rpe ?? null,
+    });
+  };
+
   const onToggle = (setId: string, fallback: Parameters<ReturnType<typeof store>['toggleSetComplete']>[2]) => {
     const completed = store().toggleSetComplete(exercise.id, setId, fallback);
+    if (completed && usePreferences.getState().askRpe) askRpe(setId);
     if (completed && autoRest && rest > 0) {
       store().startRest(rest, exercise.id);
       void scheduleRestEnd(rest, t('workout.restTimer'), t('workout.restDone'));
@@ -144,6 +157,7 @@ export function ExerciseCard({ exercise, index, count, previous, bests }: Exerci
           bests={bests}
           onChange={(patch) => store().updateSet(exercise.id, set.id, patch)}
           onToggle={(fallback) => onToggle(set.id, fallback)}
+          onEditRpe={() => askRpe(set.id)}
           onOpenMenu={() => setSetMenu(set.id)}
         />
       ))}

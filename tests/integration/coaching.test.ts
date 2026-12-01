@@ -18,7 +18,7 @@ describe('Coaching et vidéos privées', () => {
     otherCoach = await createUser('coach2');
     const squat = await exerciseId(student.client, 'barbell_back_squat');
     await student.client.rpc('save_workout', {
-      p_workout: buildWorkout([{ exercise_id: squat, sets: [{ weight_kg: 120, reps: 5 }] }]),
+      p_workout: buildWorkout([{ exercise_id: squat, sets: [{ weight_kg: 120, reps: 5, rpe: 8 } as never] }]),
     });
     // Séances privées vis-à-vis des autres utilisateurs.
     await student.client.from('user_settings').update({ workouts_visibility: 'private', records_visibility: 'private' }).eq('user_id', student.id);
@@ -78,14 +78,21 @@ describe('Coaching et vidéos privées', () => {
   it("le coach voit les séances autorisées de l'élève, et plus rien si l'élève retire l'autorisation", async () => {
     const allowed = await coach.client.from('workouts').select('id').eq('user_id', student.id);
     expect(allowed.data!.length).toBe(1);
+    // Le coach lit aussi le ressenti (RPE) de chaque série pour adapter la semaine suivante (retour n°13).
+    const sets = await coach.client.from('workout_sets').select('rpe').eq('workout_id', allowed.data![0].id);
+    expect(sets.data?.map((s) => Number(s.rpe))).toEqual([8]);
     const strangerView = await stranger.client.from('workouts').select('id').eq('user_id', student.id);
     expect(strangerView.data).toHaveLength(0);
+    const strangerSets = await stranger.client.from('workout_sets').select('rpe').eq('workout_id', allowed.data![0].id);
+    expect(strangerSets.data).toHaveLength(0);
 
     await student.client.rpc('update_coaching_sharing', {
       p_relationship_id: relationshipId, p_share_workouts: false, p_share_records: true, p_share_body_metrics: false,
     });
     const revoked = await coach.client.from('workouts').select('id').eq('user_id', student.id);
     expect(revoked.data).toHaveLength(0);
+    const revokedSets = await coach.client.from('workout_sets').select('rpe').eq('workout_id', allowed.data![0].id);
+    expect(revokedSets.data).toHaveLength(0);
     const records = await coach.client.from('personal_records').select('id').eq('user_id', student.id);
     expect(records.data!.length).toBeGreaterThan(0);
     await student.client.rpc('update_coaching_sharing', {

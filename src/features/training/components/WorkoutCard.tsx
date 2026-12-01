@@ -17,7 +17,7 @@ export function WorkoutCard({ workout, pending }: { workout: WorkoutListItem; pe
   const { colors } = useTheme();
   const lang = useLanguage();
   const units = usePreferences((s) => s.units);
-  const exercises = [...workout.workout_exercises].sort((a, b) => a.position - b.position);
+  const exercises = [...workout.workout_exercises].sort((a, b) => a.position - b.position).filter((we) => !we.is_warmup);
   return (
     <Card
       onPress={pending ? undefined : () => router.push(`/workout/${workout.id}`)}

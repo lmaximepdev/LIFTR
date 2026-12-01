@@ -135,7 +135,7 @@ export async function fetchExerciseRecordHistory(userId: string, exerciseId: str
 }
 
 export const WORKOUT_LIST_SELECT =
-  'id, title, started_at, ended_at, duration_seconds, total_volume_kg, total_sets, total_reps, exercise_count, muscle_groups, program_id, workout_exercises(position, set_count, best_set, exercise:exercises(id, name, translations, tracking_type))';
+  'id, title, started_at, ended_at, duration_seconds, total_volume_kg, total_sets, total_reps, exercise_count, muscle_groups, program_id, workout_exercises(position, set_count, best_set, is_warmup, exercise:exercises(id, name, translations, tracking_type))';
 
 export interface HistoryFilters {
   since?: string | null;
@@ -177,6 +177,8 @@ export interface WorkoutListItem {
     position: number;
     set_count: number;
     best_set: { weight_kg: number | null; reps: number | null; duration_seconds: number | null } | null;
+    /** Exercice d'échauffement (exclu des résumés). */
+    is_warmup?: boolean;
     exercise: { id: string; name: string; translations: Json; tracking_type: Exercise['trackingType'] } | null;
   }[];
 }
@@ -186,7 +188,7 @@ export async function fetchWorkoutDetail(workoutId: string) {
     await supabase
       .from('workouts')
       .select(
-        '*, author:profiles!workouts_user_id_fkey(id, username, display_name, avatar_path), workout_exercises(id, position, notes, rest_seconds, exercise:exercises(id, name, translations, tracking_type, primary_muscle), workout_sets(id, position, set_type, weight_kg, reps, duration_seconds, rpe, completed_at)), personal_records(exercise_id, record_type, value, previous_value)',
+        '*, author:profiles!workouts_user_id_fkey(id, username, display_name, avatar_path), workout_exercises(id, position, notes, rest_seconds, is_warmup, exercise:exercises(id, name, translations, tracking_type, primary_muscle), workout_sets(id, position, set_type, weight_kg, reps, duration_seconds, rpe, completed_at)), personal_records(exercise_id, record_type, value, previous_value)',
       )
       .eq('id', workoutId)
       .order('position', { referencedTable: 'workout_exercises' })
@@ -243,7 +245,7 @@ export async function fetchTemplates() {
   return unwrap(
     await supabase
       .from('workout_templates')
-      .select('id, name, notes, last_used_at, updated_at, template_exercises(id, position, rest_seconds, notes, sets, exercise:exercises(id, name, translations, tracking_type, primary_muscle))')
+      .select('id, name, notes, last_used_at, updated_at, template_exercises(id, position, rest_seconds, notes, sets, is_warmup, exercise:exercises(id, name, translations, tracking_type, primary_muscle))')
       .order('position')
       .order('created_at')
       .order('position', { referencedTable: 'template_exercises' }),
@@ -254,7 +256,7 @@ export async function saveTemplate(template: {
   id?: string;
   name: string;
   notes?: string | null;
-  exercises: { exercise_id: string; rest_seconds: number | null; notes?: string | null; sets: TemplateSetPlan[] }[];
+  exercises: { exercise_id: string; rest_seconds: number | null; notes?: string | null; is_warmup?: boolean; sets: TemplateSetPlan[] }[];
 }) {
   return unwrap(await supabase.rpc('save_template', { p_template: template as unknown as Json })) as string;
 }
@@ -265,7 +267,7 @@ export async function deleteTemplate(id: string) {
 
 // ----------------------------------------------------------------- Programmes
 export const PROGRAM_SELECT =
-  '*, owner:profiles!training_programs_owner_id_fkey(id, username, display_name, avatar_path), student:profiles!training_programs_assigned_to_fkey(id, username, display_name), program_days(id, weekday, title, notes, program_exercises(id, position, target_sets, target_reps_min, target_reps_max, target_weight_kg, target_rpe, rest_seconds, instructions, exercise:exercises(id, name, translations, tracking_type, primary_muscle)))';
+  '*, owner:profiles!training_programs_owner_id_fkey(id, username, display_name, avatar_path), student:profiles!training_programs_assigned_to_fkey(id, username, display_name), program_days(id, weekday, title, notes, program_exercises(id, position, target_sets, target_reps_min, target_reps_max, target_weight_kg, target_rpe, rest_seconds, instructions, is_warmup, exercise:exercises(id, name, translations, tracking_type, primary_muscle)))';
 
 export async function fetchPrograms() {
   return unwrap(

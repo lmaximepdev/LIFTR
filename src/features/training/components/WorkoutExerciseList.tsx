@@ -4,7 +4,7 @@
  * Utilisé par l'écran de séance et par le détail d'une publication de séance.
  */
 import { router } from 'expo-router';
-import { Trophy } from 'lucide-react-native';
+import { Flame, Trophy } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -45,44 +45,62 @@ export function WorkoutExerciseList({ workout, showNotes = true }: Props) {
     return `${prefix}${formatWeight(s.weight_kg, units)} × ${s.reps ?? 0}`;
   };
 
-  return (
-    <>
-      {exercises.map((we) => {
-        if (!we.exercise) return null;
-        const sets = [...we.workout_sets].sort((a, b) => a.position - b.position);
-        const labels = setLabels(sets.map((s) => ({ setType: s.set_type as SetType })), t);
-        const exerciseRecords = records.filter((r) => r.exercise_id === we.exercise!.id);
-        return (
-          <Card key={we.id} style={styles.exercise} onPress={() => router.push(`/exercise/${we.exercise!.id}`)} accessibilityLabel={exerciseName(we.exercise, lang)}>
-            <View style={styles.exerciseHeader}>
-              <Text variant="title3" color="accentText" style={styles.flex} numberOfLines={2}>
-                {exerciseName(we.exercise, lang)}
-              </Text>
-              {exerciseRecords.length > 0 ? <Pill label={t('records.newRecord')} tone="record" icon={Trophy} /> : null}
-            </View>
-            {showNotes && we.notes ? (
-              <Text variant="footnote" color="textSecondary">
-                {we.notes}
+  // Retour n°19 : l'échauffement s'affiche à part, avant la séance.
+  const warmups = exercises.filter((we) => we.is_warmup);
+  const mains = exercises.filter((we) => !we.is_warmup);
+
+  const renderExercise = (we: (typeof exercises)[number]) => {
+    if (!we.exercise) return null;
+    const sets = [...we.workout_sets].sort((a, b) => a.position - b.position);
+    const labels = we.is_warmup ? sets.map((_, i) => String(i + 1)) : setLabels(sets.map((s) => ({ setType: s.set_type as SetType })), t);
+    const exerciseRecords = records.filter((r) => r.exercise_id === we.exercise!.id);
+    return (
+      <Card key={we.id} style={styles.exercise} onPress={() => router.push(`/exercise/${we.exercise!.id}`)} accessibilityLabel={exerciseName(we.exercise, lang)}>
+        <View style={styles.exerciseHeader}>
+          <Text variant="title3" color="accentText" style={styles.flex} numberOfLines={2}>
+            {exerciseName(we.exercise, lang)}
+          </Text>
+          {exerciseRecords.length > 0 ? <Pill label={t('records.newRecord')} tone="record" icon={Trophy} /> : null}
+          {we.is_warmup ? <Pill label={t('workout.warmup')} icon={Flame} /> : null}
+        </View>
+        {showNotes && we.notes ? (
+          <Text variant="footnote" color="textSecondary">
+            {we.notes}
+          </Text>
+        ) : null}
+        {sets.map((s, i) => (
+          <View key={s.id} style={[styles.setRow, { borderRadius: radius.xs }]}>
+            <Text variant="subheadMedium" color={s.set_type === 'warmup' && !we.is_warmup ? 'warning' : 'textSecondary'} style={styles.setLabel} tabular>
+              {labels[i]}
+            </Text>
+            <Text variant="bodyMedium" tabular style={styles.flex}>
+              {setText(s, we.exercise!.tracking_type)}
+            </Text>
+            {formatRpe(s.rpe) ? (
+              <Text variant="caption" color="textSecondary" tabular accessibilityLabel={`RPE ${formatRpe(s.rpe)}`}>
+                RPE {formatRpe(s.rpe)}
               </Text>
             ) : null}
-            {sets.map((s, i) => (
-              <View key={s.id} style={[styles.setRow, { borderRadius: radius.xs }]}>
-                <Text variant="subheadMedium" color={s.set_type === 'warmup' ? 'warning' : 'textSecondary'} style={styles.setLabel} tabular>
-                  {labels[i]}
-                </Text>
-                <Text variant="bodyMedium" tabular style={styles.flex}>
-                  {setText(s, we.exercise!.tracking_type)}
-                </Text>
-                {formatRpe(s.rpe) ? (
-                  <Text variant="caption" color="textSecondary" tabular accessibilityLabel={`RPE ${formatRpe(s.rpe)}`}>
-                    RPE {formatRpe(s.rpe)}
-                  </Text>
-                ) : null}
-              </View>
-            ))}
-          </Card>
-        );
-      })}
+          </View>
+        ))}
+      </Card>
+    );
+  };
+
+  return (
+    <>
+      {warmups.length > 0 ? (
+        <Text variant="overline" color="textSecondary">
+          {t('workout.warmup')}
+        </Text>
+      ) : null}
+      {warmups.map(renderExercise)}
+      {warmups.length > 0 && mains.length > 0 ? (
+        <Text variant="overline" color="textSecondary">
+          {t('workout.mainBlock')}
+        </Text>
+      ) : null}
+      {mains.map(renderExercise)}
     </>
   );
 }

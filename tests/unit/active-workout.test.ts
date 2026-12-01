@@ -1,3 +1,4 @@
+import { workoutTotals } from '@/features/training/calc';
 import { useActiveWorkout } from '@/features/training/active-workout-store';
 import { buildSaveWorkoutPayload, countCompletedSets, hasIncompleteSets, resolveEndTime } from '@/features/training/payload';
 import type { ActiveWorkout } from '@/features/training/types';
@@ -144,5 +145,48 @@ describe('construction de l’envoi au serveur', () => {
     expect(end.toISOString()).toBe('2026-11-30T09:11:00.000Z');
     const normal = resolveEndTime(w, new Date('2026-11-30T09:30:00Z'));
     expect(normal.toISOString()).toBe('2026-11-30T09:30:00.000Z');
+  });
+});
+
+describe('échauffement séparé (retour n°19)', () => {
+  it('ajoute des exercices d’échauffement, exclus des totaux et de l’avancement', () => {
+    store().start({ title: 'Push' });
+    store().addExercises([bench], 90, { warmup: true });
+    store().addExercises([bench], 90);
+    const [warm, main] = store().workout!.exercises;
+    expect(warm.isWarmup).toBe(true);
+    expect(warm.sets[0].setType).toBe('warmup');
+    expect(main.isWarmup).toBe(false);
+    store().updateSet(warm.id, warm.sets[0].id, { weightKg: 40, reps: 15 });
+    store().toggleSetComplete(warm.id, warm.sets[0].id);
+    store().addSet(warm.id);
+    expect(store().workout!.exercises[0].sets[1].setType).toBe('warmup');
+    const totals = workoutTotals(store().workout!);
+    expect(totals).toMatchObject({ completedSets: 0, totalSets: 1, volumeKg: 0 });
+  });
+
+  it('déplace un exercice entre l’échauffement et la séance, et ne permute qu’à l’intérieur d’un bloc', () => {
+    store().start({ title: 'Push' });
+    store().addExercises([bench], 90);
+    store().addExercises([bench], 90, { warmup: true });
+    const [first, warm] = store().workout!.exercises;
+    // Monter l’échauffement ne le fait pas passer devant un exercice de séance : pas d’autre échauffement au-dessus.
+    store().moveExercise(warm.id, -1);
+    expect(store().workout!.exercises.map((e) => e.id)).toEqual([first.id, warm.id]);
+    store().setExerciseWarmup(first.id, true);
+    expect(store().workout!.exercises[0].sets.every((s) => s.setType === 'warmup')).toBe(true);
+    store().setExerciseWarmup(first.id, false);
+    expect(store().workout!.exercises[0].sets.every((s) => s.setType === 'normal')).toBe(true);
+  });
+
+  it('envoie le drapeau is_warmup et des séries « warmup » au serveur', () => {
+    store().start({ title: 'Push' });
+    store().addExercises([bench], 90, { warmup: true });
+    const warm = store().workout!.exercises[0];
+    store().updateSet(warm.id, warm.sets[0].id, { reps: 15 });
+    store().toggleSetComplete(warm.id, warm.sets[0].id);
+    const payload = buildSaveWorkoutPayload(store().workout!, 'Séance');
+    expect(payload.exercises[0]).toMatchObject({ is_warmup: true });
+    expect(payload.exercises[0].sets[0].set_type).toBe('warmup');
   });
 });

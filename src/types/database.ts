@@ -561,14 +561,14 @@ isOneToOne: false
                   ]
                 },"program_exercises": {
                   Row: {
-                    "exercise_id": string,"id": string,"instructions": string | null,"position": number,"program_day_id": string,"rest_seconds": number | null,"target_reps_max": number | null,"target_reps_min": number | null,"target_rpe": number | null,"target_sets": number,"target_weight_kg": number | null
+                    "exercise_id": string,"id": string,"instructions": string | null,"is_warmup": boolean,"position": number,"program_day_id": string,"rest_seconds": number | null,"target_reps_max": number | null,"target_reps_min": number | null,"target_rpe": number | null,"target_sets": number,"target_weight_kg": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "exercise_id": string,"id"?: string,"instructions"?: string | null,"position": number,"program_day_id": string,"rest_seconds"?: number | null,"target_reps_max"?: number | null,"target_reps_min"?: number | null,"target_rpe"?: number | null,"target_sets"?: number,"target_weight_kg"?: number | null
+                    "exercise_id": string,"id"?: string,"instructions"?: string | null,"is_warmup"?: boolean,"position": number,"program_day_id": string,"rest_seconds"?: number | null,"target_reps_max"?: number | null,"target_reps_min"?: number | null,"target_rpe"?: number | null,"target_sets"?: number,"target_weight_kg"?: number | null
                   }
                   Update: {
-                    "exercise_id"?: string,"id"?: string,"instructions"?: string | null,"position"?: number,"program_day_id"?: string,"rest_seconds"?: number | null,"target_reps_max"?: number | null,"target_reps_min"?: number | null,"target_rpe"?: number | null,"target_sets"?: number,"target_weight_kg"?: number | null
+                    "exercise_id"?: string,"id"?: string,"instructions"?: string | null,"is_warmup"?: boolean,"position"?: number,"program_day_id"?: string,"rest_seconds"?: number | null,"target_reps_max"?: number | null,"target_reps_min"?: number | null,"target_rpe"?: number | null,"target_sets"?: number,"target_weight_kg"?: number | null
                   }
                   Relationships: [
                     {
@@ -679,14 +679,14 @@ isOneToOne: false
                   ]
                 },"template_exercises": {
                   Row: {
-                    "exercise_id": string,"id": string,"notes": string | null,"position": number,"rest_seconds": number | null,"sets": NonNullable<Json>,"template_id": string
+                    "exercise_id": string,"id": string,"is_warmup": boolean,"notes": string | null,"position": number,"rest_seconds": number | null,"sets": NonNullable<Json>,"template_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "exercise_id": string,"id"?: string,"notes"?: string | null,"position": number,"rest_seconds"?: number | null,"sets"?: NonNullable<Json>,"template_id": string
+                    "exercise_id": string,"id"?: string,"is_warmup"?: boolean,"notes"?: string | null,"position": number,"rest_seconds"?: number | null,"sets"?: NonNullable<Json>,"template_id": string
                   }
                   Update: {
-                    "exercise_id"?: string,"id"?: string,"notes"?: string | null,"position"?: number,"rest_seconds"?: number | null,"sets"?: NonNullable<Json>,"template_id"?: string
+                    "exercise_id"?: string,"id"?: string,"is_warmup"?: boolean,"notes"?: string | null,"position"?: number,"rest_seconds"?: number | null,"sets"?: NonNullable<Json>,"template_id"?: string
                   }
                   Relationships: [
                     {
@@ -899,14 +899,14 @@ isOneToOne: false
                   ]
                 },"workout_exercises": {
                   Row: {
-                    "best_set": Json | null,"exercise_id": string,"id": string,"notes": string | null,"position": number,"rest_seconds": number | null,"set_count": number,"user_id": string,"workout_id": string
+                    "best_set": Json | null,"exercise_id": string,"id": string,"is_warmup": boolean,"notes": string | null,"position": number,"rest_seconds": number | null,"set_count": number,"user_id": string,"workout_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "best_set"?: Json | null,"exercise_id": string,"id"?: string,"notes"?: string | null,"position": number,"rest_seconds"?: number | null,"set_count"?: number,"user_id": string,"workout_id": string
+                    "best_set"?: Json | null,"exercise_id": string,"id"?: string,"is_warmup"?: boolean,"notes"?: string | null,"position": number,"rest_seconds"?: number | null,"set_count"?: number,"user_id": string,"workout_id": string
                   }
                   Update: {
-                    "best_set"?: Json | null,"exercise_id"?: string,"id"?: string,"notes"?: string | null,"position"?: number,"rest_seconds"?: number | null,"set_count"?: number,"user_id"?: string,"workout_id"?: string
+                    "best_set"?: Json | null,"exercise_id"?: string,"id"?: string,"is_warmup"?: boolean,"notes"?: string | null,"position"?: number,"rest_seconds"?: number | null,"set_count"?: number,"user_id"?: string,"workout_id"?: string
                   }
                   Relationships: [
                     {

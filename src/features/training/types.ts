@@ -48,6 +48,8 @@ export interface ActiveExercise {
   notes: string;
   /** Consignes du coach (programme attribué). */
   instructions: string | null;
+  /** Exercice d'échauffement : affiché à part, exclu du volume, des records et de l'avancement (retour n°19). */
+  isWarmup?: boolean;
   sets: ActiveSet[];
 }
 
@@ -77,6 +79,7 @@ export interface PlannedExercise {
   restSeconds?: number | null;
   notes?: string | null;
   instructions?: string | null;
+  isWarmup?: boolean;
   sets: { setType?: SetType; reps?: number | null; repsMax?: number | null; weightKg?: number | null; durationSeconds?: number | null }[];
 }
 

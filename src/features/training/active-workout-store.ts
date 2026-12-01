@@ -32,7 +32,9 @@ interface ActiveWorkoutState {
   discard: () => void;
   setTitle: (title: string) => void;
   setNotes: (notes: string) => void;
-  addExercises: (exercises: ExerciseInput[], defaultRestSeconds?: number | null) => void;
+  addExercises: (exercises: ExerciseInput[], defaultRestSeconds?: number | null, options?: { warmup?: boolean }) => void;
+  /** Déplace un exercice dans l'échauffement ou dans la séance (types de séries ajustés). */
+  setExerciseWarmup: (workoutExerciseId: string, warmup: boolean) => void;
   replaceExercise: (workoutExerciseId: string, exercise: ExerciseInput) => void;
   removeExercise: (workoutExerciseId: string) => void;
   moveExercise: (workoutExerciseId: string, direction: -1 | 1) => void;
@@ -79,9 +81,10 @@ function exerciseFromPlan(plan: PlannedExercise): ActiveExercise {
     restSeconds: plan.restSeconds ?? null,
     notes: plan.notes ?? '',
     instructions: plan.instructions ?? null,
+    isWarmup: plan.isWarmup ?? false,
     sets: sets.map((s) =>
       emptySet({
-        setType: s.setType ?? 'normal',
+        setType: plan.isWarmup ? 'warmup' : s.setType ?? 'normal',
         targetRepsMin: s.reps ?? null,
         targetRepsMax: s.repsMax ?? s.reps ?? null,
         targetWeightKg: s.weightKg ?? null,
@@ -147,9 +150,10 @@ export const useActiveWorkout = create<ActiveWorkoutState>()(
       setTitle: (title) => set((s) => (s.workout ? { workout: { ...s.workout, title } } : s)),
       setNotes: (notes) => set((s) => (s.workout ? { workout: { ...s.workout, notes } } : s)),
 
-      addExercises: (exercises, defaultRestSeconds = null) =>
+      addExercises: (exercises, defaultRestSeconds = null, options = {}) =>
         set((s) => {
           if (!s.workout) return s;
+          const warmup = !!options.warmup;
           const added: ActiveExercise[] = exercises.map((exercise) => ({
             id: uuid(),
             exerciseId: exercise.id,
@@ -159,7 +163,8 @@ export const useActiveWorkout = create<ActiveWorkoutState>()(
             restSeconds: defaultRestSeconds,
             notes: '',
             instructions: null,
-            sets: [emptySet()],
+            isWarmup: warmup,
+            sets: [emptySet(warmup ? { setType: 'warmup' } : {})],
           }));
           return { workout: { ...s.workout, exercises: [...s.workout.exercises, ...added] } };
         }),
@@ -195,11 +200,28 @@ export const useActiveWorkout = create<ActiveWorkoutState>()(
           if (!s.workout) return s;
           const list = [...s.workout.exercises];
           const index = list.findIndex((e) => e.id === workoutExerciseId);
-          const target = index + direction;
-          if (index < 0 || target < 0 || target >= list.length) return s;
+          if (index < 0) return s;
+          // On ne permute qu'avec un exercice du même bloc (échauffement ou séance).
+          const warmup = !!list[index].isWarmup;
+          let target = index + direction;
+          while (target >= 0 && target < list.length && !!list[target].isWarmup !== warmup) target += direction;
+          if (target < 0 || target >= list.length) return s;
           [list[index], list[target]] = [list[target], list[index]];
           return { workout: { ...s.workout, exercises: list } };
         }),
+
+      setExerciseWarmup: (workoutExerciseId, warmup) =>
+        set((s) =>
+          s.workout
+            ? {
+                workout: updateExercise(s.workout, workoutExerciseId, (e) => ({
+                  ...e,
+                  isWarmup: warmup,
+                  sets: e.sets.map((set) => ({ ...set, setType: warmup ? 'warmup' : set.setType === 'warmup' ? 'normal' : set.setType })),
+                })),
+              }
+            : s,
+        ),
 
       setExerciseNotes: (workoutExerciseId, notes) =>
         set((s) => (s.workout ? { workout: updateExercise(s.workout, workoutExerciseId, (e) => ({ ...e, notes })) } : s)),
@@ -217,7 +239,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()(
               const last = e.sets[e.sets.length - 1];
               // La nouvelle série reprend les valeurs de la précédente (saisie plus rapide).
               const next = emptySet({
-                setType: last?.setType === 'warmup' ? 'normal' : last?.setType ?? 'normal',
+                setType: e.isWarmup ? 'warmup' : last?.setType === 'warmup' ? 'normal' : last?.setType ?? 'normal',
                 weightKg: last?.weightKg ?? null,
                 reps: last?.reps ?? null,
                 durationSeconds: last?.durationSeconds ?? null,
@@ -266,8 +288,10 @@ export const useActiveWorkout = create<ActiveWorkoutState>()(
           durationSeconds: current.durationSeconds ?? fallback?.durationSeconds ?? null,
         };
         const tracking = exercise.trackingType;
-        const valid =
-          tracking === 'duration'
+        // Échauffement : charge facultative (élastique, poids du corps…) — répétitions ou durée suffisent.
+        const valid = exercise.isWarmup
+          ? (filled.reps ?? 0) > 0 || (filled.durationSeconds ?? 0) > 0
+          : tracking === 'duration'
             ? (filled.durationSeconds ?? 0) > 0
             : (filled.reps ?? 0) > 0 && (tracking !== 'weight_reps' || filled.weightKg !== null);
         if (!valid) return false;

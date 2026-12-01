@@ -1,6 +1,6 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
-import { ChevronDown, Dumbbell, Plus } from 'lucide-react-native';
+import { ChevronDown, Dumbbell, Flame, Plus } from 'lucide-react-native';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, TextInput, View } from 'react-native';
@@ -53,6 +53,8 @@ export default function ActiveWorkoutScreen() {
   }
 
   const totals = workoutTotals(workout);
+  const warmups = workout.exercises.filter((e) => e.isWarmup);
+  const main = workout.exercises.filter((e) => !e.isWarmup);
   const elapsed = (now - Date.parse(workout.startedAt)) / 1000;
 
   const finish = async () => {
@@ -130,20 +132,52 @@ export default function ActiveWorkoutScreen() {
             style={[typography.subhead, styles.workoutNotes, { color: colors.textSecondary }]}
           />
 
-          {workout.exercises.length === 0 ? (
-            <EmptyState compact icon={Dumbbell} title={t('workout.emptyTitle')} message={t('workout.emptyBody')} />
-          ) : (
-            workout.exercises.map((exercise, index) => (
+          {/* Retour n°19 : échauffement à part, exclu du volume, des records et de l'avancement. */}
+          <View style={styles.block} testID="warmup-section">
+            <View style={styles.blockHeader}>
+              <Flame size={18} color={colors.warning} />
+              <Text variant="title3" style={styles.flex}>
+                {t('workout.warmup')}
+              </Text>
+              <Text variant="caption" color="textTertiary">
+                {t('workout.warmupHint')}
+              </Text>
+            </View>
+            {warmups.map((exercise, index) => (
               <ExerciseCard
                 key={exercise.id}
                 exercise={exercise}
                 index={index}
-                count={workout.exercises.length}
+                count={warmups.length}
                 previous={lastPerformance.data?.[exercise.exerciseId]}
                 bests={bests.get(exercise.exerciseId)}
               />
-            ))
-          )}
+            ))}
+            <Button title={t('workout.addWarmup')} icon={Flame} variant="secondary" fullWidth onPress={() => router.push('/exercises/picker?mode=warmup')} testID="add-warmup" />
+          </View>
+
+          <View style={styles.block}>
+            <View style={styles.blockHeader}>
+              <Dumbbell size={18} color={colors.accentText} />
+              <Text variant="title3" style={styles.flex}>
+                {t('workout.mainBlock')}
+              </Text>
+            </View>
+            {main.length === 0 ? (
+              <EmptyState compact icon={Dumbbell} title={t('workout.emptyTitle')} message={t('workout.emptyBody')} />
+            ) : (
+              main.map((exercise, index) => (
+                <ExerciseCard
+                  key={exercise.id}
+                  exercise={exercise}
+                  index={index}
+                  count={main.length}
+                  previous={lastPerformance.data?.[exercise.exerciseId]}
+                  bests={bests.get(exercise.exerciseId)}
+                />
+              ))
+            )}
+          </View>
 
           <Button title={t('workout.addExercises')} icon={Plus} size="lg" fullWidth onPress={() => router.push('/exercises/picker?mode=add')} />
           <Button title={t('workout.discard')} variant="danger" fullWidth onPress={() => void discard()} />
@@ -162,4 +196,6 @@ const styles = StyleSheet.create({
   content: { padding: 12, gap: 14, width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' },
   title: { paddingHorizontal: 4, paddingVertical: 4 },
   workoutNotes: { paddingHorizontal: 4, minHeight: 24 },
+  block: { gap: 12 },
+  blockHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
 });

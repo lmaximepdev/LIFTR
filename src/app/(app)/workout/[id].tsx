@@ -60,6 +60,7 @@ export default function WorkoutDetailScreen() {
       restSeconds: we.rest_seconds,
       notes: we.notes ?? '',
       instructions: null,
+      isWarmup: !!we.is_warmup,
       sets: [...we.workout_sets]
         .sort((a, b) => a.position - b.position)
         .map((s) => ({
@@ -90,8 +91,10 @@ export default function WorkoutDetailScreen() {
         exercises: exercises.map((we) => ({
           exercise_id: we.exercise!.id,
           rest_seconds: we.rest_seconds,
+          is_warmup: !!we.is_warmup,
+          // Exercice d'échauffement : on garde ses séries ; sinon les séries d'échauffement sont ignorées.
           sets: we.workout_sets
-            .filter((s) => s.set_type !== 'warmup')
+            .filter((s) => we.is_warmup || s.set_type !== 'warmup')
             .map((s) => ({ type: s.set_type, reps: s.reps, weight_kg: s.weight_kg })),
         })),
       });

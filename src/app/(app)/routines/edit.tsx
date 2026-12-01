@@ -1,11 +1,11 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ArrowDown, ArrowUp, Minus, Play, Plus, Trash2 } from 'lucide-react-native';
+import { ArrowDown, ArrowUp, Flame, Minus, Play, Plus, Trash2 } from 'lucide-react-native';
 import { useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { NumericInput } from '@/components/ui/NumericInput';
-import { Button, Card, ErrorState, IconButton, LoadingView, Screen, Text, TextField, confirm, toast } from '@/components/ui';
+import { Button, Card, ErrorState, IconButton, LoadingView, Pill, Screen, Text, TextField, confirm, toast } from '@/components/ui';
 import { usePreferences } from '@/features/settings/preferences-store';
 import { exerciseName } from '@/features/training/api';
 import { formatDuration, fromDisplayWeight, toDisplayWeight } from '@/features/training/calc';
@@ -47,6 +47,7 @@ function draftRoutine(existing: TemplateData | null, lang: string): DraftRoutine
       },
       restSeconds: te.rest_seconds,
       notes: te.notes ?? '',
+      isWarmup: !!te.is_warmup,
       sets: (Array.isArray(te.sets) ? (te.sets as { reps?: number | null; weight_kg?: number | null }[]) : []).map((s) => ({
         reps: s.reps ?? null,
         weightKg: s.weight_kg ?? null,
@@ -85,7 +86,8 @@ function RoutineEditor({ id, existing }: { id?: string; existing: TemplateData |
           exercise_id: item.exercise.id,
           rest_seconds: item.restSeconds,
           notes: item.notes,
-          sets: item.sets.map((s) => ({ type: 'normal', reps: s.reps, weight_kg: s.weightKg })),
+          is_warmup: !!item.isWarmup,
+          sets: item.sets.map((s) => ({ type: item.isWarmup ? 'warmup' : 'normal', reps: s.reps, weight_kg: s.weightKg })),
         })),
       });
       toast.success(t('common.saved'));
@@ -117,6 +119,7 @@ function RoutineEditor({ id, existing }: { id?: string; existing: TemplateData |
             <Text variant="title3" color="accentText" style={styles.flex} numberOfLines={2}>
               {item.exercise.name}
             </Text>
+            {item.isWarmup ? <Pill label={t('workout.warmup')} icon={Flame} /> : null}
             {index > 0 ? <IconButton icon={ArrowUp} size={18} accessibilityLabel={t('workout.moveUp')} onPress={() => useEditorStore.getState().moveRoutineItem(item.key, -1)} /> : null}
             {index < items.length - 1 ? (
               <IconButton icon={ArrowDown} size={18} accessibilityLabel={t('workout.moveDown')} onPress={() => useEditorStore.getState().moveRoutineItem(item.key, 1)} />
@@ -171,6 +174,7 @@ function RoutineEditor({ id, existing }: { id?: string; existing: TemplateData |
         </Card>
       ))}
 
+      <Button title={t('workout.addWarmup')} icon={Flame} variant="secondary" fullWidth onPress={() => router.push('/exercises/picker?mode=routine&warmup=1')} />
       <Button title={t('workout.addExercises')} icon={Plus} variant="secondary" size="lg" fullWidth onPress={() => router.push('/exercises/picker?mode=routine')} />
       <Button title={t('common.save')} size="lg" fullWidth loading={save.isPending} onPress={() => void onSave()} />
       {existing ? (

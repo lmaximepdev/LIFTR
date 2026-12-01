@@ -17,6 +17,8 @@ export interface SaveWorkoutPayload {
     exercise_id: string;
     notes: string | null;
     rest_seconds: number | null;
+    /** Exercice d'échauffement (séries forcées en « warmup » par le serveur). */
+    is_warmup?: boolean;
     sets: {
       id: string;
       set_type: string;
@@ -56,7 +58,12 @@ export function buildSaveWorkoutPayload(workout: ActiveWorkout, fallbackTitle: s
   const exercises = workout.exercises
     .map((exercise) => ({
       ...exercise,
-      sets: exercise.sets.filter((s) => s.completed && isSetLoggable(s, exercise.trackingType)),
+      // Échauffement : la charge est facultative (élastique, poids du corps…), des répétitions ou une durée suffisent.
+      sets: exercise.sets.filter(
+        (s) =>
+          s.completed &&
+          (exercise.isWarmup ? (s.reps ?? 0) > 0 || (s.durationSeconds ?? 0) > 0 || s.weightKg !== null : isSetLoggable(s, exercise.trackingType)),
+      ),
     }))
     .filter((exercise) => exercise.sets.length > 0);
 
@@ -76,9 +83,10 @@ export function buildSaveWorkoutPayload(workout: ActiveWorkout, fallbackTitle: s
       exercise_id: exercise.exerciseId,
       notes: exercise.notes.trim() || null,
       rest_seconds: exercise.restSeconds,
+      is_warmup: !!exercise.isWarmup,
       sets: exercise.sets.map((s) => ({
         id: s.id,
-        set_type: s.setType,
+        set_type: exercise.isWarmup ? 'warmup' : s.setType,
         weight_kg: s.weightKg,
         reps: s.reps,
         duration_seconds: s.durationSeconds,

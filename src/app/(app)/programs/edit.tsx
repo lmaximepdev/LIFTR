@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Plus, Trash2 } from 'lucide-react-native';
+import { Flame, Plus, Trash2 } from 'lucide-react-native';
 import { useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { NumericInput } from '@/components/ui/NumericInput';
-import { Button, Card, Chip, ErrorState, IconButton, LoadingView, Screen, Text, TextField, toast } from '@/components/ui';
+import { Button, Card, Chip, ErrorState, IconButton, LoadingView, Pill, Screen, Text, TextField, toast } from '@/components/ui';
 import { createProgramForStudent } from '@/features/coaching/api';
 import { usePreferences } from '@/features/settings/preferences-store';
 import { exerciseName } from '@/features/training/api';
@@ -53,6 +53,7 @@ function draftDays(program: ProgramData | null, lang: string): DraftProgramDay[]
           weightKg: pe.target_weight_kg,
           restSeconds: pe.rest_seconds,
           instructions: pe.instructions ?? '',
+          isWarmup: !!pe.is_warmup,
         })),
     }));
 }
@@ -119,6 +120,7 @@ function ProgramEditor({ id, program, student }: { id?: string; program: Program
             target_weight_kg: e.weightKg,
             rest_seconds: e.restSeconds,
             instructions: e.instructions,
+            is_warmup: !!e.isWarmup,
           })),
         })),
       };
@@ -171,6 +173,7 @@ function ProgramEditor({ id, program, student }: { id?: string; program: Program
                 <Text variant="bodySemibold" style={styles.flex} numberOfLines={2}>
                   {exercise.exercise.name}
                 </Text>
+                {exercise.isWarmup ? <Pill label={t('workout.warmup')} icon={Flame} /> : null}
                 <IconButton
                   icon={Trash2}
                   size={18}
@@ -229,7 +232,10 @@ function ProgramEditor({ id, program, student }: { id?: string; program: Program
               />
             </View>
           ))}
-          <Button title={t('workout.addExercises')} icon={Plus} size="sm" variant="secondary" onPress={() => router.push(`/exercises/picker?mode=program&day=${day.weekday}`)} />
+          <View style={styles.dayButtons}>
+            <Button title={t('workout.warmup')} icon={Flame} size="sm" variant="secondary" onPress={() => router.push(`/exercises/picker?mode=program&day=${day.weekday}&warmup=1`)} />
+            <Button title={t('workout.addExercises')} icon={Plus} size="sm" variant="secondary" onPress={() => router.push(`/exercises/picker?mode=program&day=${day.weekday}`)} />
+          </View>
         </Card>
       ))}
 
@@ -253,6 +259,7 @@ const styles = StyleSheet.create({
   rangeToggle: { alignSelf: 'flex-start' },
   content: { paddingTop: 12, gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dayButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   flex: { flex: 1 },
   weeks: { width: 80 },
   dayChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

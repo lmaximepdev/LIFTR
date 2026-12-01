@@ -14,7 +14,7 @@ export const PROFILE_MINI = 'id, username, display_name, avatar_path, is_coach, 
 export const POST_SELECT = `id, author_id, type, body, visibility, workout_id, challenge_id, metadata, like_count, comment_count, moderation_status, created_at, edited_at, liked_by_me, saved_by_me,
 author:profiles!posts_author_id_fkey(${PROFILE_MINI}),
 media:post_media(position, asset:media_assets(id, provider, bucket, object_path, kind, width, height, duration_ms, thumbnail_path)),
-workout:workouts(id, title, started_at, duration_seconds, total_volume_kg, total_sets, exercise_count, muscle_groups, workout_exercises(position, set_count, best_set, exercise:exercises(id, name, translations, tracking_type)), personal_records(exercise_id, record_type, value, previous_value))`;
+workout:workouts(id, title, started_at, duration_seconds, total_volume_kg, total_sets, exercise_count, muscle_groups, workout_exercises(position, set_count, best_set, is_warmup, exercise:exercises(id, name, translations, tracking_type)), personal_records(exercise_id, record_type, value, previous_value))`;
 
 export interface MiniProfile {
   id: string;
@@ -68,6 +68,8 @@ export interface FeedPost {
       position: number;
       set_count: number;
       best_set: { weight_kg: number | null; reps: number | null; duration_seconds: number | null } | null;
+      /** Exercice d'échauffement (exclu des résumés). */
+      is_warmup?: boolean;
       exercise: { id: string; name: string; translations: Json; tracking_type: string } | null;
     }[];
     /** Records établis pendant la séance (vides si l'auteur ne partage pas ses records). */

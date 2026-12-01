@@ -93,6 +93,8 @@ export function workoutTotals(workout: Pick<ActiveWorkout, 'exercises'>): Workou
   let volumeKg = 0;
   let reps = 0;
   for (const exercise of workout.exercises) {
+    // L'échauffement ne compte ni dans l'avancement ni dans le volume (retour n°19).
+    if (exercise.isWarmup) continue;
     for (const set of exercise.sets) {
       totalSets += 1;
       if (!set.completed) continue;

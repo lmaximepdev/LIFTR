@@ -23,6 +23,7 @@ export interface TemplateLike {
   template_exercises: {
     rest_seconds: number | null;
     notes: string | null;
+    is_warmup?: boolean | null;
     sets: unknown;
     exercise: ExerciseRef | null;
   }[];
@@ -32,6 +33,7 @@ export interface ProgramDayLike {
   id: string;
   title: string;
   program_exercises: {
+    is_warmup?: boolean | null;
     target_sets: number;
     target_reps_min: number | null;
     target_reps_max: number | null;
@@ -58,6 +60,7 @@ export function planFromTemplate(template: TemplateLike, lang: string): PlannedE
         exercise: asExercise(te.exercise!, lang),
         restSeconds: te.rest_seconds,
         notes: te.notes,
+        isWarmup: !!te.is_warmup,
         sets: sets.map((s) => ({ setType: s.type ?? 'normal', reps: s.reps ?? null, weightKg: s.weight_kg ?? null })),
       };
     });
@@ -70,6 +73,7 @@ export function planFromProgramDay(day: ProgramDayLike, lang: string): PlannedEx
       exercise: asExercise(pe.exercise!, lang),
       restSeconds: pe.rest_seconds,
       instructions: pe.instructions,
+      isWarmup: !!pe.is_warmup,
       sets: Array.from({ length: pe.target_sets }, () => ({
         reps: pe.target_reps_min,
         repsMax: pe.target_reps_max,

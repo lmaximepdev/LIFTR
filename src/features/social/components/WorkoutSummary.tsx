@@ -33,7 +33,8 @@ export function WorkoutSummary({ workout, caption, detail }: Props) {
   const units = usePreferences((s) => s.units);
 
   const exercises = useMemo(
-    () => [...workout.workout_exercises].sort((a, b) => a.position - b.position).filter((we) => we.exercise),
+    // L'échauffement n'apparaît pas dans le résumé publié (retour n°19).
+    () => [...workout.workout_exercises].sort((a, b) => a.position - b.position).filter((we) => we.exercise && !we.is_warmup),
     [workout.workout_exercises],
   );
   const names = useMemo(() => new Map(exercises.map((we) => [we.exercise!.id, exerciseName(we.exercise!, lang)])), [exercises, lang]);

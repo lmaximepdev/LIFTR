@@ -113,6 +113,47 @@ describe('Entraînement : séances, séries, records', () => {
     await deleteUser(user);
   });
 
+  it('échauffement séparé : ni volume, ni records, ni totaux ; conservé dans routines et programmes (retour n°19)', async () => {
+    const user = await createUser('warmup');
+    const bench = await exerciseId(user.client, 'barbell_bench_press');
+    const row = await exerciseId(user.client, 'barbell_row');
+    const workout = buildWorkout([
+      { exercise_id: row, sets: [{ weight_kg: 140, reps: 5 }, { weight_kg: 140, reps: 5 }] },
+      { exercise_id: bench, sets: [{ weight_kg: 60, reps: 8 }] },
+    ]);
+    (workout.exercises[0] as Record<string, unknown>).is_warmup = true;
+    const { error } = await user.client.rpc('save_workout', { p_workout: workout });
+    expect(error).toBeNull();
+
+    const { data: saved } = await user.client.from('workouts')
+      .select('total_volume_kg, total_sets, total_reps, exercise_count, muscle_groups').eq('id', workout.id).single();
+    expect(Number(saved?.total_volume_kg)).toBe(480);
+    expect(saved?.total_sets).toBe(1);
+    expect(saved?.total_reps).toBe(8);
+    expect(saved?.exercise_count).toBe(1);
+    expect(saved?.muscle_groups).toEqual(['chest']);
+    const { data: warm } = await user.client.from('workout_exercises').select('is_warmup, workout_sets(set_type)').eq('workout_id', workout.id).eq('exercise_id', row).single();
+    expect(warm?.is_warmup).toBe(true);
+    expect((warm?.workout_sets as { set_type: string }[]).map((x) => x.set_type)).toEqual(['warmup', 'warmup']);
+    const { data: records } = await user.client.from('personal_records').select('exercise_id').eq('user_id', user.id).eq('exercise_id', row);
+    expect(records).toHaveLength(0);
+
+    const { data: templateId, error: tErr } = await user.client.rpc('save_template', {
+      p_template: { name: 'Haut du corps', exercises: [{ exercise_id: row, rest_seconds: 60, is_warmup: true, sets: [] }, { exercise_id: bench, rest_seconds: 120, sets: [] }] },
+    });
+    expect(tErr).toBeNull();
+    const { data: tEx } = await user.client.from('template_exercises').select('position, is_warmup').eq('template_id', templateId).order('position');
+    expect(tEx?.map((x) => x.is_warmup)).toEqual([true, false]);
+
+    const { data: programId, error: pErr } = await user.client.rpc('save_program', {
+      p_program: { name: 'Avec échauffement', days: [{ weekday: 1, title: 'A', exercises: [{ exercise_id: row, target_sets: 2, is_warmup: true }, { exercise_id: bench, target_sets: 3 }] }] },
+    });
+    expect(pErr).toBeNull();
+    const { data: pEx } = await user.client.from('program_exercises').select('position, is_warmup, program_days!inner(program_id)').eq('program_days.program_id', programId).order('position');
+    expect(pEx?.map((x) => x.is_warmup)).toEqual([true, false]);
+    await deleteUser(user);
+  });
+
   it('recalcule les records après suppression de la séance du record', async () => {
     const workout = buildWorkout([{ exercise_id: bench, sets: [{ weight_kg: 100, reps: 1 }] }],
       { started_at: new Date(Date.now() - 1.5 * 86400000).toISOString() });

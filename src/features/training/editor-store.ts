@@ -15,6 +15,8 @@ export interface DraftRoutineExercise {
   exercise: ExerciseRef;
   restSeconds: number | null;
   notes: string;
+  /** Exercice d'échauffement (retour n°19). */
+  isWarmup?: boolean;
   sets: { reps: number | null; weightKg: number | null }[];
 }
 
@@ -29,6 +31,8 @@ export interface DraftProgramExercise {
   weightKg: number | null;
   restSeconds: number | null;
   instructions: string;
+  /** Exercice d'échauffement prescrit (retour n°19). */
+  isWarmup?: boolean;
 }
 
 /** Répétitions envoyées au serveur : valeur unique ⇒ pas de maximum (retour de test n°11). */
@@ -52,35 +56,37 @@ interface EditorState {
   routine: DraftRoutineExercise[];
   programDays: DraftProgramDay[];
   setRoutine: (items: DraftRoutineExercise[]) => void;
-  addToRoutine: (exercises: ExerciseRef[]) => void;
+  addToRoutine: (exercises: ExerciseRef[], options?: { warmup?: boolean }) => void;
   updateRoutineItem: (key: string, patch: Partial<DraftRoutineExercise>) => void;
   removeRoutineItem: (key: string) => void;
   moveRoutineItem: (key: string, direction: -1 | 1) => void;
   setProgramDays: (days: DraftProgramDay[]) => void;
-  addToProgramDay: (weekday: number, exercises: ExerciseRef[]) => void;
+  addToProgramDay: (weekday: number, exercises: ExerciseRef[], options?: { warmup?: boolean }) => void;
 }
 
 export const useEditorStore = create<EditorState>((set) => ({
   routine: [],
   programDays: [],
   setRoutine: (routine) => set({ routine }),
-  addToRoutine: (exercises) =>
-    set((s) => ({
-      routine: [
-        ...s.routine,
-        ...exercises.map((exercise) => ({
-          key: uuid(),
-          exercise,
-          restSeconds: 90,
-          notes: '',
-          sets: [
-            { reps: 10, weightKg: null },
-            { reps: 10, weightKg: null },
-            { reps: 10, weightKg: null },
-          ],
-        })),
-      ],
-    })),
+  addToRoutine: (exercises, options = {}) =>
+    set((s) => {
+      const added = exercises.map((exercise) => ({
+        key: uuid(),
+        exercise,
+        restSeconds: options.warmup ? 30 : 90,
+        notes: '',
+        isWarmup: !!options.warmup,
+        sets: options.warmup ? [{ reps: 15, weightKg: null }] : [
+          { reps: 10, weightKg: null },
+          { reps: 10, weightKg: null },
+          { reps: 10, weightKg: null },
+        ],
+      }));
+      // L'échauffement se place avant les exercices de la séance.
+      const warmups = s.routine.filter((r) => r.isWarmup);
+      const others = s.routine.filter((r) => !r.isWarmup);
+      return { routine: options.warmup ? [...warmups, ...added, ...others] : [...s.routine, ...added] };
+    }),
   updateRoutineItem: (key, patch) => set((s) => ({ routine: s.routine.map((r) => (r.key === key ? { ...r, ...patch } : r)) })),
   removeRoutineItem: (key) => set((s) => ({ routine: s.routine.filter((r) => r.key !== key) })),
   moveRoutineItem: (key, direction) =>
@@ -93,28 +99,25 @@ export const useEditorStore = create<EditorState>((set) => ({
       return { routine: list };
     }),
   setProgramDays: (programDays) => set({ programDays }),
-  addToProgramDay: (weekday, exercises) =>
+  addToProgramDay: (weekday, exercises, options = {}) =>
     set((s) => ({
-      programDays: s.programDays.map((d) =>
-        d.weekday === weekday
-          ? {
-              ...d,
-              exercises: [
-                ...d.exercises,
-                ...exercises.map((exercise) => ({
-                  key: uuid(),
-                  exercise,
-                  targetSets: 3,
-                  repsMin: 10,
-                  repsMax: null,
-                  repsRange: false,
-                  weightKg: null,
-                  restSeconds: 90,
-                  instructions: '',
-                })),
-              ],
-            }
-          : d,
-      ),
+      programDays: s.programDays.map((d) => {
+        if (d.weekday !== weekday) return d;
+        const added: DraftProgramExercise[] = exercises.map((exercise) => ({
+          key: uuid(),
+          exercise,
+          targetSets: options.warmup ? 1 : 3,
+          repsMin: options.warmup ? 15 : 10,
+          repsMax: null,
+          repsRange: false,
+          weightKg: null,
+          restSeconds: options.warmup ? 30 : 90,
+          instructions: '',
+          isWarmup: !!options.warmup,
+        }));
+        const warmups = d.exercises.filter((e) => e.isWarmup);
+        const others = d.exercises.filter((e) => !e.isWarmup);
+        return { ...d, exercises: options.warmup ? [...warmups, ...added, ...others] : [...d.exercises, ...added] };
+      }),
     })),
 }));

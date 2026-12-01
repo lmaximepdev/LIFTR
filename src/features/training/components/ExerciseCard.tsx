@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ArrowDown, ArrowUp, Ellipsis, MessageSquareText, Plus, RefreshCw, Timer, Trash2 } from 'lucide-react-native';
+import { ArrowDown, ArrowUp, Dumbbell, Ellipsis, Flame, MessageSquareText, Plus, RefreshCw, Timer, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -47,7 +47,8 @@ export function ExerciseCard({ exercise, index, count, previous, bests }: Exerci
   const [restOpen, setRestOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(exercise.notes.length > 0);
   const [setMenu, setSetMenu] = useState<string | null>(null);
-  const labels = setLabels(exercise.sets, t);
+  // Échauffement : séries simplement numérotées (elles sont toutes des séries d'échauffement).
+  const labels = exercise.isWarmup ? exercise.sets.map((_, i) => String(i + 1)) : setLabels(exercise.sets, t);
   const rest = exercise.restSeconds ?? defaultRest;
   const showWeight = exercise.trackingType !== 'reps_only' && exercise.trackingType !== 'duration';
   const weightHeader =
@@ -70,7 +71,8 @@ export function ExerciseCard({ exercise, index, count, previous, bests }: Exerci
 
   const onToggle = (setId: string, fallback: Parameters<ReturnType<typeof store>['toggleSetComplete']>[2]) => {
     const completed = store().toggleSetComplete(exercise.id, setId, fallback);
-    if (completed && usePreferences.getState().askRpe) askRpe(setId);
+    // Pas de ressenti RPE demandé pendant l'échauffement (retour n°19).
+    if (completed && !exercise.isWarmup && usePreferences.getState().askRpe) askRpe(setId);
     if (completed && autoRest && rest > 0) {
       store().startRest(rest, exercise.id);
       void scheduleRestEnd(rest, t('workout.restTimer'), t('workout.restDone'));
@@ -157,7 +159,7 @@ export function ExerciseCard({ exercise, index, count, previous, bests }: Exerci
           bests={bests}
           onChange={(patch) => store().updateSet(exercise.id, set.id, patch)}
           onToggle={(fallback) => onToggle(set.id, fallback)}
-          onEditRpe={() => askRpe(set.id)}
+          onEditRpe={exercise.isWarmup ? undefined : () => askRpe(set.id)}
           onOpenMenu={() => setSetMenu(set.id)}
         />
       ))}
@@ -180,6 +182,9 @@ export function ExerciseCard({ exercise, index, count, previous, bests }: Exerci
           { label: t('workout.restTime'), icon: Timer, onPress: () => setRestOpen(true) },
           ...(index > 0 ? [{ label: t('workout.moveUp'), icon: ArrowUp, onPress: () => store().moveExercise(exercise.id, -1) }] : []),
           ...(index < count - 1 ? [{ label: t('workout.moveDown'), icon: ArrowDown, onPress: () => store().moveExercise(exercise.id, 1) }] : []),
+          exercise.isWarmup
+            ? { label: t('workout.moveToWorkout'), icon: Dumbbell, onPress: () => store().setExerciseWarmup(exercise.id, false) }
+            : { label: t('workout.moveToWarmup'), icon: Flame, onPress: () => store().setExerciseWarmup(exercise.id, true) },
           {
             label: t('workout.replaceExercise'),
             icon: RefreshCw,

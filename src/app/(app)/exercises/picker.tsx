@@ -14,13 +14,13 @@ import { useExerciseLibrary } from '@/features/training/hooks';
 import type { Exercise } from '@/features/training/types';
 import { useTheme } from '@/theme/ThemeProvider';
 
-type Mode = 'add' | 'replace' | 'routine' | 'program';
+type Mode = 'add' | 'warmup' | 'replace' | 'routine' | 'program';
 
 /** Sélection d'exercices pour : la séance en cours, un remplacement, une routine ou un jour de programme. */
 export default function ExercisePickerScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const params = useLocalSearchParams<{ mode?: Mode; target?: string; day?: string }>();
+  const params = useLocalSearchParams<{ mode?: Mode; target?: string; day?: string; warmup?: string }>();
   const mode: Mode = params.mode ?? 'add';
   const single = mode === 'replace';
   const library = useExerciseLibrary();
@@ -30,9 +30,11 @@ export default function ExercisePickerScreen() {
   const commit = (ids: string[]) => {
     const exercises = ids.map((id) => library.byId.get(id)).filter((e): e is Exercise => !!e);
     if (mode === 'add') useActiveWorkout.getState().addExercises(exercises, defaultRest);
+    // Retour n°19 : exercices d'échauffement, affichés à part et exclus des statistiques.
+    if (mode === 'warmup') useActiveWorkout.getState().addExercises(exercises, Math.min(defaultRest ?? 60, 60), { warmup: true });
     if (mode === 'replace' && params.target && exercises[0]) useActiveWorkout.getState().replaceExercise(params.target, exercises[0]);
-    if (mode === 'routine') useEditorStore.getState().addToRoutine(exercises);
-    if (mode === 'program' && params.day) useEditorStore.getState().addToProgramDay(Number(params.day), exercises);
+    if (mode === 'routine') useEditorStore.getState().addToRoutine(exercises, { warmup: params.warmup === '1' });
+    if (mode === 'program' && params.day) useEditorStore.getState().addToProgramDay(Number(params.day), exercises, { warmup: params.warmup === '1' });
     router.back();
   };
 
@@ -48,7 +50,7 @@ export default function ExercisePickerScreen() {
     <SafeAreaView edges={['bottom']} style={[styles.flex, { backgroundColor: colors.background }]}>
       <Stack.Screen
         options={{
-          title: mode === 'replace' ? t('workout.replaceExercise') : t('workout.addExercises'),
+          title: mode === 'replace' ? t('workout.replaceExercise') : mode === 'warmup' || params.warmup === '1' ? t('workout.addWarmup') : t('workout.addExercises'),
           headerRight: () => (
             <Button title={t('exercises.createCustom')} icon={Plus} variant="ghost" size="sm" onPress={() => router.push('/exercises/new')} />
           ),

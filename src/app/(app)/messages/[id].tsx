@@ -136,7 +136,9 @@ export default function ConversationScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   list: { paddingHorizontal: 12, paddingVertical: 12, gap: 6 },
-  empty: { paddingHorizontal: 24, paddingVertical: 32, transform: [{ scaleY: -1 }] },
+  // Pas de transform ici : la liste inversée remet déjà ce texte à l'endroit
+  // (sur Android elle inverse les deux axes ; un scaleY en plus créait un effet miroir).
+  empty: { paddingHorizontal: 24, paddingVertical: 32 },
   bubbleRow: { flexDirection: 'row' },
   mine: { justifyContent: 'flex-end', paddingLeft: 48 },
   theirs: { justifyContent: 'flex-start', paddingRight: 48 },

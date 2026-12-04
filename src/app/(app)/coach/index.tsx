@@ -1,14 +1,15 @@
 import { router, Stack } from 'expo-router';
-import { Pencil, Plus, Video } from 'lucide-react-native';
+import { Pencil, Plus, Trash2, UserPlus, Video } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, EmptyState, LoadingView, Pill, Screen, Section, Text, toast } from '@/components/ui';
+import { Button, Card, EmptyState, IconButton, LoadingView, Pill, Screen, Section, Text, confirm, toast } from '@/components/ui';
 import { useAuth, useMyProfile } from '@/features/auth/AuthProvider';
 import { respondCoaching } from '@/features/coaching/api';
 import { useCoachingOverview, useInvalidateCoaching, useSubmissions } from '@/features/coaching/hooks';
 import { UserRow } from '@/features/social/components/UserRow';
+import { deleteProgram } from '@/features/training/api';
 import { usePrograms } from '@/features/training/hooks';
 import { relativeTime } from '@/lib/dates';
 import { errorKey } from '@/lib/errors';
@@ -37,6 +38,18 @@ export default function CoachDashboardScreen() {
       </Screen>
     );
   }
+
+  const removeProgram = async (id: string, name: string) => {
+    const ok = await confirm({ title: t('programs.delete'), message: name, confirmLabel: t('common.delete'), cancelLabel: t('common.cancel'), destructive: true });
+    if (!ok) return;
+    try {
+      await deleteProgram(id);
+      await programs.refetch();
+      toast.success(t('common.deleted'));
+    } catch (error) {
+      toast.error(t(errorKey(error)));
+    }
+  };
 
   const respond = async (id: string, accept: boolean) => {
     try {
@@ -148,14 +161,21 @@ export default function CoachDashboardScreen() {
           </Card>
         ) : (
           myPrograms.map((p) => (
-            <Card key={p.id} style={styles.programCard}>
-              <View style={styles.flex}>
-                <Text variant="bodySemibold">{p.name}</Text>
-                <Text variant="footnote" color="textSecondary" numberOfLines={1}>
-                  {p.program_days.map((d) => d.title).join(' · ')}
-                </Text>
+            // Retour n°29 : ouvrir, modifier, attribuer ou supprimer un programme depuis l'espace coach.
+            <Card key={p.id} style={styles.programCard} onPress={() => router.push(`/programs/${p.id}`)} accessibilityLabel={p.name} testID={`coach-program-${p.id}`}>
+              <View style={styles.programHeader}>
+                <View style={styles.flex}>
+                  <Text variant="bodySemibold">{p.name}</Text>
+                  <Text variant="footnote" color="textSecondary" numberOfLines={1}>
+                    {p.program_days.map((d) => d.title).join(' · ') || t('programs.rest')}
+                  </Text>
+                </View>
+                <IconButton icon={Trash2} size={18} color="danger" accessibilityLabel={t('programs.delete')} onPress={() => void removeProgram(p.id, p.name)} />
               </View>
-              <Button title={t('coach.assignProgram')} size="sm" variant="secondary" onPress={() => router.push(`/coach/assign?programId=${p.id}`)} />
+              <View style={styles.programActions}>
+                <Button title={t('programs.edit')} icon={Pencil} size="sm" variant="secondary" onPress={() => router.push(`/programs/edit?id=${p.id}`)} />
+                <Button title={t('coach.assignProgram')} icon={UserPlus} size="sm" variant="secondary" onPress={() => router.push(`/coach/assign?programId=${p.id}`)} />
+              </View>
             </Card>
           ))
         )}
@@ -171,5 +191,7 @@ const styles = StyleSheet.create({
   videoCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   flex: { flex: 1 },
   empty: { padding: 16 },
-  programCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  programCard: { gap: 10 },
+  programHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  programActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

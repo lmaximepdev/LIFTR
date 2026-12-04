@@ -268,7 +268,7 @@ export async function deleteTemplate(id: string) {
 
 // ----------------------------------------------------------------- Programmes
 export const PROGRAM_SELECT =
-  '*, owner:profiles!training_programs_owner_id_fkey(id, username, display_name, avatar_path), student:profiles!training_programs_assigned_to_fkey(id, username, display_name), program_days(id, weekday, title, notes, program_exercises(id, position, target_sets, target_reps_min, target_reps_max, target_weight_kg, target_rpe, rest_seconds, instructions, is_warmup, exercise:exercises(id, name, translations, tracking_type, primary_muscle)))';
+  '*, owner:profiles!training_programs_owner_id_fkey(id, username, display_name, avatar_path), student:profiles!training_programs_assigned_to_fkey(id, username, display_name), program_days(id, weekday, title, notes, program_exercises(id, position, target_sets, target_reps_min, target_reps_max, target_weight_kg, target_rpe, target_duration_seconds, set_targets, rest_seconds, instructions, is_warmup, exercise:exercises(id, name, translations, tracking_type, primary_muscle)))';
 
 export async function fetchPrograms() {
   return unwrap(

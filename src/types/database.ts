@@ -45,6 +45,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"body_measurement_photos": {
+                  Row: {
+                    "created_at": string,"id": string,"measurement_id": string,"object_path": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"measurement_id": string,"object_path": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"measurement_id"?: string,"object_path"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "body_measurement_photos_measurement_id_fkey"
+      columns: ["measurement_id"]
+isOneToOne: false
+      referencedRelation: "body_measurements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "body_measurement_photos_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"body_measurements": {
                   Row: {
                     "arm_cm": number | null,"body_fat_pct": number | null,"bodyweight_kg": number | null,"calf_cm": number | null,"chest_cm": number | null,"created_at": string,"hips_cm": number | null,"id": string,"measured_on": string,"neck_cm": number | null,"notes": string | null,"shoulders_cm": number | null,"thigh_cm": number | null,"updated_at": string,"user_id": string,"waist_cm": number | null
@@ -561,14 +587,14 @@ isOneToOne: false
                   ]
                 },"program_exercises": {
                   Row: {
-                    "exercise_id": string,"id": string,"instructions": string | null,"is_warmup": boolean,"position": number,"program_day_id": string,"rest_seconds": number | null,"target_reps_max": number | null,"target_reps_min": number | null,"target_rpe": number | null,"target_sets": number,"target_weight_kg": number | null
+                    "exercise_id": string,"id": string,"instructions": string | null,"is_warmup": boolean,"position": number,"program_day_id": string,"rest_seconds": number | null,"set_targets": Json | null,"target_duration_seconds": number | null,"target_reps_max": number | null,"target_reps_min": number | null,"target_rpe": number | null,"target_sets": number,"target_weight_kg": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "exercise_id": string,"id"?: string,"instructions"?: string | null,"is_warmup"?: boolean,"position": number,"program_day_id": string,"rest_seconds"?: number | null,"target_reps_max"?: number | null,"target_reps_min"?: number | null,"target_rpe"?: number | null,"target_sets"?: number,"target_weight_kg"?: number | null
+                    "exercise_id": string,"id"?: string,"instructions"?: string | null,"is_warmup"?: boolean,"position": number,"program_day_id": string,"rest_seconds"?: number | null,"set_targets"?: Json | null,"target_duration_seconds"?: number | null,"target_reps_max"?: number | null,"target_reps_min"?: number | null,"target_rpe"?: number | null,"target_sets"?: number,"target_weight_kg"?: number | null
                   }
                   Update: {
-                    "exercise_id"?: string,"id"?: string,"instructions"?: string | null,"is_warmup"?: boolean,"position"?: number,"program_day_id"?: string,"rest_seconds"?: number | null,"target_reps_max"?: number | null,"target_reps_min"?: number | null,"target_rpe"?: number | null,"target_sets"?: number,"target_weight_kg"?: number | null
+                    "exercise_id"?: string,"id"?: string,"instructions"?: string | null,"is_warmup"?: boolean,"position"?: number,"program_day_id"?: string,"rest_seconds"?: number | null,"set_targets"?: Json | null,"target_duration_seconds"?: number | null,"target_reps_max"?: number | null,"target_reps_min"?: number | null,"target_rpe"?: number | null,"target_sets"?: number,"target_weight_kg"?: number | null
                   }
                   Relationships: [
                     {

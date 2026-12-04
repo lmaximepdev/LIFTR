@@ -6,7 +6,7 @@
  */
 export type MediaProviderId = 'supabase' | 'bunny' | 'cloudflare';
 export type MediaKind = 'image' | 'video';
-export type MediaPurpose = 'post' | 'coach_video' | 'avatar' | 'banner';
+export type MediaPurpose = 'post' | 'coach_video' | 'avatar' | 'banner' | 'checkin';
 
 /** Référence persistée en base (table media_assets) : jamais le fichier lui-même. */
 export interface MediaRef {

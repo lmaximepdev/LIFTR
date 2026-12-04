@@ -41,6 +41,8 @@ export interface ActiveSet {
   targetRepsMin?: number | null;
   targetRepsMax?: number | null;
   targetWeightKg?: number | null;
+  /** Durée visée par le programme (retour n°27). */
+  targetDurationSeconds?: number | null;
 }
 
 export interface ActiveExercise {

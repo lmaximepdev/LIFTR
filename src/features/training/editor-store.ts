@@ -6,6 +6,7 @@ import { create } from 'zustand';
 
 import { uuid } from '@/lib/uuid';
 
+import { durationInMinutes, setTargetPayload, targetFields, type SetTarget } from './program-targets';
 import type { Exercise } from './types';
 
 type ExerciseRef = Pick<Exercise, 'id' | 'name' | 'trackingType' | 'primaryMuscle'>;
@@ -17,7 +18,7 @@ export interface DraftRoutineExercise {
   notes: string;
   /** Exercice d'échauffement (retour n°19). */
   isWarmup?: boolean;
-  sets: { reps: number | null; weightKg: number | null }[];
+  sets: { reps: number | null; weightKg: number | null; durationSeconds?: number | null }[];
 }
 
 export interface DraftProgramExercise {
@@ -33,6 +34,56 @@ export interface DraftProgramExercise {
   instructions: string;
   /** Exercice d'échauffement prescrit (retour n°19). */
   isWarmup?: boolean;
+  /** Durée visée (exercices en durée : rameur, course, gainage…) — retour n°27. */
+  durationSeconds?: number | null;
+  /** Séries détaillées une par une (retour n°28). */
+  perSet?: boolean;
+  setTargets?: SetTarget[];
+}
+
+/** Valeurs par défaut d'un nouvel exercice de programme selon son type de suivi. */
+export function defaultProgramTargets(exercise: ExerciseRef, warmup: boolean) {
+  const fields = targetFields(exercise.trackingType);
+  const minutes = durationInMinutes(exercise.primaryMuscle, exercise.trackingType);
+  return {
+    targetSets: warmup || minutes ? 1 : 3,
+    repsMin: fields.reps ? (warmup ? 15 : 10) : null,
+    durationSeconds: fields.duration ? (minutes ? (warmup ? 300 : 600) : 30) : null,
+  };
+}
+
+/** Envoi d'un exercice de programme : uniquement les champs pertinents, uniformes ou série par série. */
+export function programExercisePayload(e: DraftProgramExercise) {
+  const fields = targetFields(e.exercise.trackingType);
+  if (e.perSet && e.setTargets && e.setTargets.length > 0) {
+    const first = e.setTargets[0];
+    return {
+      target_sets: e.setTargets.length,
+      set_targets: e.setTargets.map((s) => setTargetPayload(s, e.exercise.trackingType)),
+      // Repli lisible par les anciennes versions de l'app : la première série.
+      target_reps_min: fields.reps ? first.reps : null,
+      target_reps_max: null,
+      target_weight_kg: fields.load ? first.weightKg : null,
+      target_duration_seconds: fields.duration ? first.durationSeconds : null,
+    };
+  }
+  return {
+    target_sets: e.targetSets,
+    set_targets: null,
+    ...(fields.reps ? repsPayload(e) : { target_reps_min: null, target_reps_max: null }),
+    target_weight_kg: fields.load ? e.weightKg : null,
+    target_duration_seconds: fields.duration ? (e.durationSeconds ?? null) : null,
+  };
+}
+
+/** Passe en mode « série par série » en partant des valeurs uniformes. */
+export function expandToSetTargets(e: DraftProgramExercise): SetTarget[] {
+  return Array.from({ length: Math.max(1, e.targetSets) }, () => ({
+    reps: e.repsMin,
+    repsMax: e.repsRange ? e.repsMax : null,
+    weightKg: e.weightKg,
+    durationSeconds: e.durationSeconds ?? null,
+  }));
 }
 
 /** Répétitions envoyées au serveur : valeur unique ⇒ pas de maximum (retour de test n°11). */
@@ -70,18 +121,19 @@ export const useEditorStore = create<EditorState>((set) => ({
   setRoutine: (routine) => set({ routine }),
   addToRoutine: (exercises, options = {}) =>
     set((s) => {
-      const added = exercises.map((exercise) => ({
-        key: uuid(),
-        exercise,
-        restSeconds: options.warmup ? 30 : 90,
-        notes: '',
-        isWarmup: !!options.warmup,
-        sets: options.warmup ? [{ reps: 15, weightKg: null }] : [
-          { reps: 10, weightKg: null },
-          { reps: 10, weightKg: null },
-          { reps: 10, weightKg: null },
-        ],
-      }));
+      const added = exercises.map((exercise) => {
+        // Retour n°27 : une durée (minutes pour le cardio) pour les exercices en durée, sinon des répétitions.
+        const d = defaultProgramTargets(exercise, !!options.warmup);
+        const set = { reps: d.repsMin, weightKg: null, durationSeconds: d.durationSeconds };
+        return {
+          key: uuid(),
+          exercise,
+          restSeconds: options.warmup ? 30 : 90,
+          notes: '',
+          isWarmup: !!options.warmup,
+          sets: Array.from({ length: d.targetSets }, () => ({ ...set })),
+        };
+      });
       // L'échauffement se place avant les exercices de la séance.
       const warmups = s.routine.filter((r) => r.isWarmup);
       const others = s.routine.filter((r) => !r.isWarmup);
@@ -106,14 +158,15 @@ export const useEditorStore = create<EditorState>((set) => ({
         const added: DraftProgramExercise[] = exercises.map((exercise) => ({
           key: uuid(),
           exercise,
-          targetSets: options.warmup ? 1 : 3,
-          repsMin: options.warmup ? 15 : 10,
+          ...defaultProgramTargets(exercise, !!options.warmup),
           repsMax: null,
           repsRange: false,
           weightKg: null,
           restSeconds: options.warmup ? 30 : 90,
           instructions: '',
           isWarmup: !!options.warmup,
+          perSet: false,
+          setTargets: [],
         }));
         const warmups = d.exercises.filter((e) => e.isWarmup);
         const others = d.exercises.filter((e) => !e.isWarmup);

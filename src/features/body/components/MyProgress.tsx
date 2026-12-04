@@ -13,6 +13,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 import { useCheckins } from '../hooks';
 import { BodyProgress } from './BodyProgress';
+import { CheckinPhotoGallery } from './CheckinPhotos';
 
 export function MyProgress() {
   const { t } = useTranslation();
@@ -37,6 +38,7 @@ export function MyProgress() {
       ) : (
         <>
           <BodyProgress checkins={list} />
+          <CheckinPhotoGallery checkins={list} />
           <Button title={t('body.history')} variant="secondary" fullWidth onPress={() => router.push('/body')} />
         </>
       )}

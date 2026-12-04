@@ -10,6 +10,7 @@ import { usePreferences } from '@/features/settings/preferences-store';
 import { exerciseName } from '@/features/training/api';
 import { formatDuration, fromDisplayWeight, toDisplayWeight } from '@/features/training/calc';
 import { useEditorStore, type DraftRoutineExercise } from '@/features/training/editor-store';
+import { durationInMinutes, targetFields } from '@/features/training/program-targets';
 import { useDeleteTemplate, useLanguage, useSaveTemplate, useTemplates } from '@/features/training/hooks';
 import { planFromTemplate, useStartWorkout } from '@/features/training/start';
 import { AppError, errorKey } from '@/lib/errors';
@@ -48,10 +49,15 @@ function draftRoutine(existing: TemplateData | null, lang: string): DraftRoutine
       restSeconds: te.rest_seconds,
       notes: te.notes ?? '',
       isWarmup: !!te.is_warmup,
-      sets: (Array.isArray(te.sets) ? (te.sets as { reps?: number | null; weight_kg?: number | null }[]) : []).map((s) => ({
-        reps: s.reps ?? null,
-        weightKg: s.weight_kg ?? null,
-      })),
+      sets: (Array.isArray(te.sets) ? (te.sets as { reps?: number | null; weight_kg?: number | null; duration_seconds?: number | null }[]) : []).map((s) => {
+        // Anciennes routines : la durée était rangée dans « reps » pour les exercices en durée.
+        const legacyDuration = te.exercise!.tracking_type === 'duration' && s.duration_seconds == null ? (s.reps ?? null) : null;
+        return {
+          reps: legacyDuration !== null ? null : (s.reps ?? null),
+          weightKg: s.weight_kg ?? null,
+          durationSeconds: s.duration_seconds ?? legacyDuration,
+        };
+      }),
     }));
 }
 
@@ -87,7 +93,15 @@ function RoutineEditor({ id, existing }: { id?: string; existing: TemplateData |
           rest_seconds: item.restSeconds,
           notes: item.notes,
           is_warmup: !!item.isWarmup,
-          sets: item.sets.map((s) => ({ type: item.isWarmup ? 'warmup' : 'normal', reps: s.reps, weight_kg: s.weightKg })),
+          sets: item.sets.map((s) => {
+            const fields = targetFields(item.exercise.trackingType);
+            return {
+              type: item.isWarmup ? 'warmup' : 'normal',
+              reps: fields.reps ? s.reps : null,
+              weight_kg: fields.load ? s.weightKg : null,
+              duration_seconds: fields.duration ? (s.durationSeconds ?? null) : null,
+            };
+          }),
         })),
       });
       toast.success(t('common.saved'));
@@ -136,40 +150,67 @@ function RoutineEditor({ id, existing }: { id?: string; existing: TemplateData |
             </Text>
             <IconButton icon={Plus} size={16} variant="filled" accessibilityLabel="+15 s" onPress={() => update(item.key, { restSeconds: Math.min(3600, (item.restSeconds ?? 0) + 15) })} />
           </View>
-          {item.sets.map((set, setIndex) => (
-            <View key={setIndex} style={styles.row}>
-              <Text variant="subheadMedium" color="textSecondary" style={styles.setLabel}>
-                {setIndex + 1}
-              </Text>
-              {item.exercise.trackingType !== 'reps_only' && item.exercise.trackingType !== 'duration' ? (
-                <NumericInput
-                  decimal
-                  value={toDisplayWeight(set.weightKg, units)}
-                  placeholder={units}
-                  accessibilityLabel={`${t('workout.weight')} ${setIndex + 1}`}
-                  onChange={(v) => update(item.key, { sets: item.sets.map((s, i) => (i === setIndex ? { ...s, weightKg: fromDisplayWeight(v, units) } : s)) })}
+          {item.sets.map((set, setIndex) => {
+            // Retour n°27 : seulement les champs utiles (durée en minutes pour le cardio, pas de charge au poids du corps).
+            const fields = targetFields(item.exercise.trackingType);
+            const minutes = durationInMinutes(item.exercise.primaryMuscle, item.exercise.trackingType);
+            const updateSet = (patch: Partial<(typeof item.sets)[number]>) =>
+              update(item.key, { sets: item.sets.map((s, i) => (i === setIndex ? { ...s, ...patch } : s)) });
+            return (
+              <View key={setIndex} style={styles.row}>
+                <Text variant="subheadMedium" color="textSecondary" style={styles.setLabel}>
+                  {setIndex + 1}
+                </Text>
+                {fields.load ? (
+                  <NumericInput
+                    decimal
+                    value={toDisplayWeight(set.weightKg, units)}
+                    placeholder={fields.load === 'load' ? units : `+${units}`}
+                    accessibilityLabel={`${t('workout.weight')} ${setIndex + 1}`}
+                    onChange={(v) => updateSet({ weightKg: fromDisplayWeight(v, units) })}
+                  />
+                ) : null}
+                {fields.reps ? (
+                  <NumericInput
+                    value={set.reps}
+                    placeholder={t('workout.reps')}
+                    accessibilityLabel={`${t('workout.reps')} ${setIndex + 1}`}
+                    onChange={(v) => updateSet({ reps: v })}
+                  />
+                ) : null}
+                {fields.duration ? (
+                  minutes ? (
+                    <NumericInput
+                      decimal
+                      value={set.durationSeconds == null ? null : Math.round((set.durationSeconds / 60) * 100) / 100}
+                      placeholder="min"
+                      accessibilityLabel={`${t('programs.durationMin')} ${setIndex + 1}`}
+                      onChange={(v) => updateSet({ durationSeconds: v === null ? null : Math.max(1, Math.round(v * 60)) })}
+                    />
+                  ) : (
+                    <NumericInput
+                      value={set.durationSeconds ?? null}
+                      placeholder="s"
+                      accessibilityLabel={`${t('programs.durationSec')} ${setIndex + 1}`}
+                      onChange={(v) => updateSet({ durationSeconds: v === null ? null : Math.max(1, v) })}
+                    />
+                  )
+                ) : null}
+                <IconButton
+                  icon={Minus}
+                  size={16}
+                  accessibilityLabel={t('workout.deleteSet')}
+                  onPress={() => update(item.key, { sets: item.sets.filter((_, i) => i !== setIndex) })}
                 />
-              ) : null}
-              <NumericInput
-                value={set.reps}
-                placeholder={item.exercise.trackingType === 'duration' ? 's' : t('workout.reps')}
-                accessibilityLabel={`${t('workout.reps')} ${setIndex + 1}`}
-                onChange={(v) => update(item.key, { sets: item.sets.map((s, i) => (i === setIndex ? { ...s, reps: v } : s)) })}
-              />
-              <IconButton
-                icon={Minus}
-                size={16}
-                accessibilityLabel={t('workout.deleteSet')}
-                onPress={() => update(item.key, { sets: item.sets.filter((_, i) => i !== setIndex) })}
-              />
-            </View>
-          ))}
+              </View>
+            );
+          })}
           <Button
             title={t('workout.addSet')}
             icon={Plus}
             size="sm"
             variant="secondary"
-            onPress={() => update(item.key, { sets: [...item.sets, item.sets[item.sets.length - 1] ?? { reps: 10, weightKg: null }] })}
+            onPress={() => update(item.key, { sets: [...item.sets, { ...(item.sets[item.sets.length - 1] ?? { reps: 10, weightKg: null, durationSeconds: null }) }] })}
           />
         </Card>
       ))}

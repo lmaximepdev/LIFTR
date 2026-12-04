@@ -46,11 +46,11 @@ export const SetRow = memo(function SetRow({ set, label, tracking, units, previo
   const isPr = set.completed && isLivePersonalRecord(set, tracking, bests);
 
   const weightPlaceholder =
-    toDisplayWeight(previous?.weight_kg ?? set.targetWeightKg ?? null, units)?.toString() ?? (tracking === 'weight_reps' ? units : '0');
+    toDisplayWeight(set.targetWeightKg ?? previous?.weight_kg ?? null, units)?.toString() ?? (tracking === 'weight_reps' ? units : '0');
   const repsPlaceholder =
     set.targetRepsMin && set.targetRepsMax && set.targetRepsMax !== set.targetRepsMin
       ? `${set.targetRepsMin}-${set.targetRepsMax}`
-      : String(previous?.reps ?? set.targetRepsMin ?? '');
+      : String(set.targetRepsMin ?? previous?.reps ?? '');
 
   const toggle = () => {
     triggerHaptic(set.completed ? 'light' : 'medium');
@@ -115,7 +115,7 @@ export const SetRow = memo(function SetRow({ set, label, tracking, units, previo
             decimal
             value={set.durationSeconds === null ? null : Math.round((set.durationSeconds / 60) * 100) / 100}
             onChange={(v) => onChange({ durationSeconds: v === null ? null : Math.round(v * 60) })}
-            placeholder={previous?.duration_seconds ? String(Math.round((previous.duration_seconds / 60) * 10) / 10) : 'min'}
+            placeholder={(set.targetDurationSeconds ?? previous?.duration_seconds) ? String(Math.round(((set.targetDurationSeconds ?? previous?.duration_seconds ?? 0) / 60) * 10) / 10) : 'min'}
             accessibilityLabel={`${t('workout.time')} (min), ${t('workout.set')} ${label}`}
             completed={set.completed}
             maxLength={5}
@@ -124,7 +124,7 @@ export const SetRow = memo(function SetRow({ set, label, tracking, units, previo
           <NumericInput
             value={set.durationSeconds}
             onChange={(v) => onChange({ durationSeconds: v })}
-            placeholder={previous?.duration_seconds ? String(previous.duration_seconds) : 's'}
+            placeholder={(set.targetDurationSeconds ?? previous?.duration_seconds) ? String(set.targetDurationSeconds ?? previous?.duration_seconds) : 's'}
             accessibilityLabel={`${t('workout.time')} (s), ${t('workout.set')} ${label}`}
             completed={set.completed}
             maxLength={5}

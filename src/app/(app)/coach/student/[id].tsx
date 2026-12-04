@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, EmptyState, ListRow, LoadingView, Pill, Screen, Section, SegmentedControl, Text, confirm, toast } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { BodyProgress } from '@/features/body/components/BodyProgress';
+import { CheckinPhotoGallery } from '@/features/body/components/CheckinPhotos';
 import { useCheckins } from '@/features/body/hooks';
 import { endCoaching } from '@/features/coaching/api';
 import { useCoachingOverview, useInvalidateCoaching, useSubmissions } from '@/features/coaching/hooks';
@@ -133,6 +134,7 @@ export default function StudentDetailScreen() {
           ) : (
             <>
               <BodyProgress checkins={checkins.data ?? []} />
+              <CheckinPhotoGallery checkins={checkins.data ?? []} />
               <Button
                 title={t('body.history')}
                 variant="secondary"

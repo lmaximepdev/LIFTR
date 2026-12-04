@@ -91,6 +91,7 @@ function exerciseFromPlan(plan: PlannedExercise): ActiveExercise {
         targetRepsMin: s.reps ?? null,
         targetRepsMax: s.repsMax ?? s.reps ?? null,
         targetWeightKg: s.weightKg ?? null,
+        targetDurationSeconds: s.durationSeconds ?? null,
         durationSeconds: null,
       }),
     ),
@@ -258,6 +259,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()(
                 targetRepsMin: last?.targetRepsMin ?? null,
                 targetRepsMax: last?.targetRepsMax ?? null,
                 targetWeightKg: last?.targetWeightKg ?? null,
+                targetDurationSeconds: last?.targetDurationSeconds ?? null,
               });
               return { ...e, sets: [...e.sets, next] };
             }),
@@ -294,10 +296,11 @@ export const useActiveWorkout = create<ActiveWorkoutState>()(
           get().updateSet(workoutExerciseId, setId, { completed: false, completedAt: null });
           return false;
         }
+        // Consigne du programme/de la routine d'abord, puis la dernière performance (retour n°28).
         const filled = {
-          weightKg: current.weightKg ?? fallback?.weightKg ?? current.targetWeightKg ?? null,
-          reps: current.reps ?? fallback?.reps ?? current.targetRepsMin ?? null,
-          durationSeconds: current.durationSeconds ?? fallback?.durationSeconds ?? null,
+          weightKg: current.weightKg ?? current.targetWeightKg ?? fallback?.weightKg ?? null,
+          reps: current.reps ?? current.targetRepsMin ?? fallback?.reps ?? null,
+          durationSeconds: current.durationSeconds ?? current.targetDurationSeconds ?? fallback?.durationSeconds ?? null,
         };
         const tracking = exercise.trackingType;
         // Échauffement : charge facultative (élastique, poids du corps…) — répétitions ou durée suffisent.

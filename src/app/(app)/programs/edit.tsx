@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Flame, Plus, Trash2 } from 'lucide-react-native';
+import { Flame, Minus, Plus, Trash2 } from 'lucide-react-native';
 import { useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -11,7 +11,15 @@ import { createProgramForStudent } from '@/features/coaching/api';
 import { usePreferences } from '@/features/settings/preferences-store';
 import { exerciseName } from '@/features/training/api';
 import { fromDisplayWeight, toDisplayWeight } from '@/features/training/calc';
-import { isRepsRangeValid, repsPayload, useEditorStore, type DraftProgramDay, type DraftProgramExercise } from '@/features/training/editor-store';
+import {
+  expandToSetTargets,
+  isRepsRangeValid,
+  programExercisePayload,
+  useEditorStore,
+  type DraftProgramDay,
+  type DraftProgramExercise,
+} from '@/features/training/editor-store';
+import { durationInMinutes, setTargetsOf, targetFields, type SetTarget } from '@/features/training/program-targets';
 import { useLanguage, useProgram, useSaveProgram } from '@/features/training/hooks';
 import { AppError, errorKey } from '@/lib/errors';
 import { queryKeys } from '@/lib/query-client';
@@ -54,6 +62,9 @@ function draftDays(program: ProgramData | null, lang: string): DraftProgramDay[]
           restSeconds: pe.rest_seconds,
           instructions: pe.instructions ?? '',
           isWarmup: !!pe.is_warmup,
+          durationSeconds: pe.target_duration_seconds ?? null,
+          perSet: Array.isArray(pe.set_targets) && pe.set_targets.length > 0,
+          setTargets: Array.isArray(pe.set_targets) && pe.set_targets.length > 0 ? setTargetsOf(pe) : [],
         })),
     }));
 }
@@ -115,9 +126,7 @@ function ProgramEditor({ id, program, student }: { id?: string; program: Program
           notes: d.notes,
           exercises: d.exercises.map((e) => ({
             exercise_id: e.exercise.id,
-            target_sets: e.targetSets,
-            ...repsPayload(e),
-            target_weight_kg: e.weightKg,
+            ...programExercisePayload(e),
             rest_seconds: e.restSeconds,
             instructions: e.instructions,
             is_warmup: !!e.isWarmup,
@@ -182,44 +191,7 @@ function ProgramEditor({ id, program, student }: { id?: string; program: Program
                   onPress={() => updateDay(day.weekday, { exercises: day.exercises.filter((e) => e.key !== exercise.key) })}
                 />
               </View>
-              <View style={styles.row}>
-                <Field label={t('workout.sets')}>
-                  <NumericInput value={exercise.targetSets} onChange={(v) => updateExercise(day.weekday, exercise.key, { targetSets: Math.min(20, Math.max(1, v ?? 1)) })} accessibilityLabel={t('workout.sets')} maxLength={2} />
-                </Field>
-                <Field label={exercise.repsRange ? `${t('workout.reps')} min` : t('workout.reps')}>
-                  <NumericInput
-                    value={exercise.repsMin}
-                    onChange={(v) => updateExercise(day.weekday, exercise.key, { repsMin: v })}
-                    accessibilityLabel={exercise.repsRange ? `${t('programs.targetReps')} min` : t('programs.targetReps')}
-                    maxLength={3}
-                  />
-                </Field>
-                {exercise.repsRange ? (
-                  <Field label="max">
-                    <NumericInput value={exercise.repsMax} onChange={(v) => updateExercise(day.weekday, exercise.key, { repsMax: v })} accessibilityLabel={`${t('programs.targetReps')} max`} maxLength={3} />
-                  </Field>
-                ) : null}
-                <Field label={units}>
-                  <NumericInput
-                    decimal
-                    value={toDisplayWeight(exercise.weightKg, units)}
-                    onChange={(v) => updateExercise(day.weekday, exercise.key, { weightKg: fromDisplayWeight(v, units) })}
-                    accessibilityLabel={t('programs.targetWeight')}
-                  />
-                </Field>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  updateExercise(day.weekday, exercise.key, exercise.repsRange ? { repsRange: false, repsMax: null } : { repsRange: true, repsMax: null })
-                }
-                hitSlop={8}
-                style={styles.rangeToggle}
-              >
-                <Text variant="footnote" color="accentText">
-                  {exercise.repsRange ? t('programs.singleReps') : t('programs.repsRange')}
-                </Text>
-              </Pressable>
+              <TargetsEditor exercise={exercise} units={units} onChange={(patch) => updateExercise(day.weekday, exercise.key, patch)} />
               <TextInput
                 value={exercise.instructions}
                 onChangeText={(instructions) => updateExercise(day.weekday, exercise.key, { instructions })}
@@ -244,6 +216,154 @@ function ProgramEditor({ id, program, student }: { id?: string; program: Program
   );
 }
 
+/**
+ * Cibles d'un exercice (retours n°27 et 28) : seulement les champs utiles (durée en minutes pour le
+ * cardio, pas de charge pour le poids du corps), séries identiques ou détaillées une par une.
+ */
+function TargetsEditor({ exercise, units, onChange }: { exercise: DraftProgramExercise; units: 'kg' | 'lb'; onChange: (patch: Partial<DraftProgramExercise>) => void }) {
+  const { t } = useTranslation();
+  const tracking = exercise.exercise.trackingType;
+  const fields = targetFields(tracking);
+  const minutes = durationInMinutes(exercise.exercise.primaryMuscle, tracking);
+  const loadLabel = fields.load === 'extra' ? t('programs.extraLoad', { unit: units }) : fields.load === 'assist' ? t('programs.assistLoad', { unit: units }) : units;
+  const durationLabel = minutes ? t('programs.durationMin') : t('programs.durationSec');
+
+  const durationInput = (value: number | null, set: (seconds: number | null) => void, label: string) =>
+    minutes ? (
+      <NumericInput
+        decimal
+        value={value === null ? null : Math.round((value / 60) * 100) / 100}
+        onChange={(v) => set(v === null ? null : Math.max(1, Math.round(v * 60)))}
+        accessibilityLabel={label}
+        maxLength={5}
+      />
+    ) : (
+      <NumericInput value={value} onChange={(v) => set(v === null ? null : Math.max(1, v))} accessibilityLabel={label} maxLength={5} />
+    );
+  const repsInput = (value: number | null, set: (reps: number | null) => void, label: string) => (
+    <NumericInput value={value} onChange={(v) => set(v === null ? null : Math.min(100, Math.max(1, v)))} accessibilityLabel={label} maxLength={3} />
+  );
+  const loadInput = (value: number | null, set: (kg: number | null) => void, label: string) => (
+    <NumericInput decimal value={toDisplayWeight(value, units)} onChange={(v) => set(fromDisplayWeight(v, units))} accessibilityLabel={label} />
+  );
+
+  if (exercise.perSet && exercise.setTargets && exercise.setTargets.length > 0) {
+    const targets = exercise.setTargets;
+    const updateSet = (index: number, patch: Partial<SetTarget>) => onChange({ setTargets: targets.map((s, i) => (i === index ? { ...s, ...patch } : s)) });
+    return (
+      <View style={styles.perSet} testID="per-set-targets">
+        <View style={styles.row}>
+          <Text variant="caption" color="textTertiary" style={styles.setCol}>
+            {t('workout.setShort')}
+          </Text>
+          {fields.reps ? (
+            <Text variant="caption" color="textTertiary" style={styles.flex}>
+              {t('workout.reps')}
+            </Text>
+          ) : null}
+          {fields.load ? (
+            <Text variant="caption" color="textTertiary" style={styles.flex}>
+              {loadLabel}
+            </Text>
+          ) : null}
+          {fields.duration ? (
+            <Text variant="caption" color="textTertiary" style={styles.flex}>
+              {durationLabel}
+            </Text>
+          ) : null}
+          <View style={styles.removeCol} />
+        </View>
+        {targets.map((target, index) => (
+          <View key={index} style={styles.row}>
+            <Text variant="subheadMedium" color="textSecondary" style={styles.setCol}>
+              {index + 1}
+            </Text>
+            {fields.reps ? <View style={styles.flex}>{repsInput(target.reps, (reps) => updateSet(index, { reps }), `${t('programs.targetReps')} ${index + 1}`)}</View> : null}
+            {fields.load ? <View style={styles.flex}>{loadInput(target.weightKg, (weightKg) => updateSet(index, { weightKg }), `${loadLabel} ${index + 1}`)}</View> : null}
+            {fields.duration ? (
+              <View style={styles.flex}>{durationInput(target.durationSeconds, (durationSeconds) => updateSet(index, { durationSeconds }), `${durationLabel} ${index + 1}`)}</View>
+            ) : null}
+            <IconButton
+              icon={Minus}
+              size={16}
+              disabled={targets.length <= 1}
+              accessibilityLabel={t('workout.deleteSet')}
+              onPress={() => onChange({ setTargets: targets.filter((_, i) => i !== index) })}
+            />
+          </View>
+        ))}
+        <View style={styles.toggles}>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={8}
+            disabled={targets.length >= 20}
+            onPress={() => onChange({ setTargets: [...targets, { ...targets[targets.length - 1] }] })}
+          >
+            <Text variant="footnote" color="accentText">
+              + {t('workout.addSet')}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() =>
+              onChange({
+                perSet: false,
+                targetSets: targets.length,
+                repsMin: targets[0].reps,
+                repsMax: null,
+                repsRange: false,
+                weightKg: targets[0].weightKg,
+                durationSeconds: targets[0].durationSeconds,
+              })
+            }
+          >
+            <Text variant="footnote" color="accentText">
+              {t('programs.sameSets')}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <>
+      <View style={styles.row}>
+        <Field label={t('workout.sets')}>
+          <NumericInput value={exercise.targetSets} onChange={(v) => onChange({ targetSets: Math.min(20, Math.max(1, v ?? 1)) })} accessibilityLabel={t('workout.sets')} maxLength={2} />
+        </Field>
+        {fields.reps ? (
+          <Field label={exercise.repsRange ? `${t('workout.reps')} min` : t('workout.reps')}>
+            {repsInput(exercise.repsMin, (repsMin) => onChange({ repsMin }), exercise.repsRange ? `${t('programs.targetReps')} min` : t('programs.targetReps'))}
+          </Field>
+        ) : null}
+        {fields.reps && exercise.repsRange ? <Field label="max">{repsInput(exercise.repsMax, (repsMax) => onChange({ repsMax }), `${t('programs.targetReps')} max`)}</Field> : null}
+        {fields.load ? <Field label={loadLabel}>{loadInput(exercise.weightKg, (weightKg) => onChange({ weightKg }), t('programs.targetWeight'))}</Field> : null}
+        {fields.duration ? <Field label={durationLabel}>{durationInput(exercise.durationSeconds ?? null, (durationSeconds) => onChange({ durationSeconds }), durationLabel)}</Field> : null}
+      </View>
+      <View style={styles.toggles}>
+        {fields.reps ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onChange(exercise.repsRange ? { repsRange: false, repsMax: null } : { repsRange: true, repsMax: null })}
+            hitSlop={8}
+          >
+            <Text variant="footnote" color="accentText">
+              {exercise.repsRange ? t('programs.singleReps') : t('programs.repsRange')}
+            </Text>
+          </Pressable>
+        ) : null}
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => onChange({ perSet: true, setTargets: expandToSetTargets(exercise) })} testID="per-set-toggle">
+          <Text variant="footnote" color="accentText">
+            {t('programs.perSet')}
+          </Text>
+        </Pressable>
+      </View>
+    </>
+  );
+}
+
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <View style={styles.field}>
@@ -256,7 +376,10 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const styles = StyleSheet.create({
-  rangeToggle: { alignSelf: 'flex-start' },
+  toggles: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  perSet: { gap: 8 },
+  setCol: { width: 36, textAlign: 'center' },
+  removeCol: { width: 36 },
   content: { paddingTop: 12, gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dayButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

@@ -28,7 +28,7 @@ export function useDeleteCheckin() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api.deleteCheckin(id),
+    mutationFn: (checkin: Parameters<typeof api.deleteCheckin>[0]) => api.deleteCheckin(checkin),
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: bodyKeys.checkins(user!.id) }),

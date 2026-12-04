@@ -1,7 +1,14 @@
 /** Bilans : mesures suivies, séries de points pour les courbes et évolution (retour n°16). */
 import type { Tables } from '@/types/database';
 
-export type BodyCheckin = Tables<'body_measurements'>;
+export interface CheckinPhoto {
+  id: string;
+  object_path: string;
+  created_at: string;
+}
+
+/** Bilan avec ses photos (retour n°30), privées : la personne et son coach si elle partage. */
+export type BodyCheckin = Tables<'body_measurements'> & { photos?: CheckinPhoto[] };
 
 export const BODY_METRICS = [
   { key: 'bodyweight_kg', unit: 'kg' },

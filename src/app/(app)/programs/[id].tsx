@@ -9,7 +9,8 @@ import { ActionSheet, Button, Card, ErrorState, IconButton, ListRow, LoadingView
 import { useAuth, useMyProfile } from '@/features/auth/AuthProvider';
 import { usePreferences } from '@/features/settings/preferences-store';
 import { deleteProgram, exerciseName, setProgramStatus } from '@/features/training/api';
-import { formatDuration, formatWeight, isoWeekday } from '@/features/training/calc';
+import { durationInMinutes, summarizeTargets } from '@/features/training/program-targets';
+import { formatDuration, isoWeekday } from '@/features/training/calc';
 import { useLanguage, usePrograms, useProgram } from '@/features/training/hooks';
 import { planFromProgramDay, useStartWorkout } from '@/features/training/start';
 import { errorKey } from '@/lib/errors';
@@ -145,8 +146,10 @@ export default function ProgramDetailScreen() {
                       <Text variant="bodyMedium">{pe.exercise ? exerciseName(pe.exercise, lang) : ''}</Text>
                       <Text variant="footnote" color="textSecondary" tabular>
                         {[
-                          `${pe.target_sets} × ${pe.target_reps_min ?? '?'}${pe.target_reps_max && pe.target_reps_max !== pe.target_reps_min ? `-${pe.target_reps_max}` : ''}`,
-                          pe.target_weight_kg ? formatWeight(pe.target_weight_kg, units) : null,
+                          // Retours n°27-28 : séries détaillées, durées, charge seulement si utile.
+                          pe.exercise
+                            ? summarizeTargets(pe, pe.exercise.tracking_type, units, durationInMinutes(pe.exercise.primary_muscle, pe.exercise.tracking_type), t('units.reps'))
+                            : null,
                           pe.rest_seconds ? t('workout.rest', { time: formatDuration(pe.rest_seconds) }) : null,
                         ]
                           .filter(Boolean)

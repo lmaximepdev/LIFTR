@@ -7,6 +7,7 @@ import { StyleSheet } from 'react-native';
 import { Button, Card, EmptyState, ErrorState, ListRow, LoadingView, Screen, Section, Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { BodyProgress, checkinSummary, useMetricFormatter } from '@/features/body/components/BodyProgress';
+import { CheckinPhotoGallery } from '@/features/body/components/CheckinPhotos';
 import { useCheckins } from '@/features/body/hooks';
 import { dayTimestamp } from '@/features/body/metrics';
 import { shortDate } from '@/lib/dates';
@@ -37,6 +38,7 @@ export default function BodyScreen() {
       ) : (
         <>
           <BodyProgress checkins={list} />
+          <CheckinPhotoGallery checkins={list} />
           <Section title={t('body.history')}>
             <Card padded={false}>
               {[...list].reverse().map((c) => (

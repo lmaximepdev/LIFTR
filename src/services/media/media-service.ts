@@ -26,6 +26,7 @@ const BUCKETS: Record<MediaPurpose, string> = {
   coach_video: 'coach-videos',
   avatar: 'avatars',
   banner: 'avatars',
+  checkin: 'checkin-photos',
 };
 
 const ALLOWED_MIME: Record<MediaPurpose, RegExp> = {
@@ -33,6 +34,7 @@ const ALLOWED_MIME: Record<MediaPurpose, RegExp> = {
   coach_video: /^video\/(mp4|quicktime)$/,
   avatar: /^image\/(jpeg|png|webp)$/,
   banner: /^image\/(jpeg|png|webp)$/,
+  checkin: /^image\/(jpeg|png|webp|heic)$/,
 };
 
 function provider(id: string = DEFAULT_PROVIDER): MediaStorageProvider {

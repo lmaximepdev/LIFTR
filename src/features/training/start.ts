@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { confirm } from '@/components/ui/feedback';
 
+import { setTargetsOf } from './program-targets';
 import { useActiveWorkout, type StartOptions } from './active-workout-store';
 import { exerciseName } from './api';
 import { defaultWorkoutTitleKey } from './calc';
@@ -34,6 +35,8 @@ export interface ProgramDayLike {
   title: string;
   program_exercises: {
     is_warmup?: boolean | null;
+    target_duration_seconds?: number | null;
+    set_targets?: unknown;
     target_sets: number;
     target_reps_min: number | null;
     target_reps_max: number | null;
@@ -55,13 +58,13 @@ export function planFromTemplate(template: TemplateLike, lang: string): PlannedE
   return template.template_exercises
     .filter((te) => te.exercise)
     .map((te) => {
-      const sets = Array.isArray(te.sets) ? (te.sets as { type?: SetType; reps?: number | null; weight_kg?: number | null }[]) : [];
+      const sets = Array.isArray(te.sets) ? (te.sets as { type?: SetType; reps?: number | null; weight_kg?: number | null; duration_seconds?: number | null }[]) : [];
       return {
         exercise: asExercise(te.exercise!, lang),
         restSeconds: te.rest_seconds,
         notes: te.notes,
         isWarmup: !!te.is_warmup,
-        sets: sets.map((s) => ({ setType: s.type ?? 'normal', reps: s.reps ?? null, weightKg: s.weight_kg ?? null })),
+        sets: sets.map((s) => ({ setType: s.type ?? 'normal', reps: s.reps ?? null, weightKg: s.weight_kg ?? null, durationSeconds: s.duration_seconds ?? null })),
       };
     });
 }
@@ -74,11 +77,8 @@ export function planFromProgramDay(day: ProgramDayLike, lang: string): PlannedEx
       restSeconds: pe.rest_seconds,
       instructions: pe.instructions,
       isWarmup: !!pe.is_warmup,
-      sets: Array.from({ length: pe.target_sets }, () => ({
-        reps: pe.target_reps_min,
-        repsMax: pe.target_reps_max,
-        weightKg: pe.target_weight_kg,
-      })),
+      // Séries détaillées ou identiques, avec durée visée pour les exercices en durée (retours n°27-28).
+      sets: setTargetsOf(pe).map((s) => ({ reps: s.reps, repsMax: s.repsMax, weightKg: s.weightKg, durationSeconds: s.durationSeconds })),
     }));
 }
 

@@ -25,6 +25,7 @@ import {
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { BodyProgress } from '@/features/body/components/BodyProgress';
+import { CheckinPhotoGallery } from '@/features/body/components/CheckinPhotos';
 import { useCheckins } from '@/features/body/hooks';
 import { endCoaching, respondCoaching, updateSharing } from '@/features/coaching/api';
 import { useCoachingOverview, useInvalidateCoaching, useSubmissions } from '@/features/coaching/hooks';
@@ -177,6 +178,7 @@ export default function MyCoachingScreen() {
               ) : (
                 <>
                   <BodyProgress checkins={checkins.data ?? []} />
+                  <CheckinPhotoGallery checkins={checkins.data ?? []} />
                   <Button title={t('body.history')} variant="secondary" fullWidth onPress={() => router.push('/body')} />
                 </>
               )}

@@ -36,6 +36,13 @@ Principe directeur : **l'application mobile n'est jamais digne de confiance**. T
 - Impossible d'usurper l'expéditeur ou de modifier un message ; chacun peut supprimer ses propres messages. Limite : 30 messages par minute.
 - Inclus dans l'export RGPD ; supprimés avec le compte.
 
+### Bilans et photos de bilan
+
+- Mensurations visibles par la personne ; par son coach **seulement** si l'élève partage ses bilans (réglage du suivi, révocable).
+- Photos : bucket **privé** `checkin-photos`, chemin `{propriétaire}/{bilan}/{photo}`, lecture par URL signée temporaire, réservée à la personne et à son coach avec partage — **jamais** selon l'audience du profil, même si les mesures sont publiques.
+- Dépôt contrôlé par le serveur : dossier de la personne, bilan qui lui appartient, fichier réellement présent, 4 photos maximum par bilan ; le coach ne peut ni ajouter ni supprimer.
+- Images recompressées par l'application (métadonnées et position GPS retirées) ; listées dans l'export RGPD ; supprimées avec le compte.
+
 ## 3. Médias et vidéos privées
 
 - Buckets **privés** pour les publications et les vidéos de coaching ; seul le bucket des avatars est public.
@@ -52,7 +59,7 @@ Principe directeur : **l'application mobile n'est jamais digne de confiance**. T
 
 ## 5. Ce que les tests vérifient
 
-Les 100 tests d'intégration s'exécutent contre une vraie instance Supabase (Auth, Postgres, Storage) :
+Les 105 tests d'intégration s'exécutent contre une vraie instance Supabase (Auth, Postgres, Storage) :
 
 - un inconnu ne voit ni les publications privées, ni les comptes privés, ni les séances non partagées ;
 - un utilisateur ne peut modifier ni les données ni les compteurs d'un autre ;

@@ -186,6 +186,34 @@ async function main() {
   check('bilan de l’élève visible par le coach seulement après partage',
     !checkin.error && (hiddenCheckin.data ?? []).length === 0 && Number(sharedCheckin.data?.[0]?.waist_cm) === 78,
     checkin.error?.message ?? JSON.stringify({ hidden: hiddenCheckin.data, shared: sharedCheckin.data }));
+  // Programmes : séries détaillées et durée (retours 27-28).
+  const rower = (await a.client.from('exercises').select('id').eq('slug', 'rowing_machine').single()).data.id;
+  const detailedSets = [{ reps: 5, weight_kg: 100 }, { reps: 8, weight_kg: 85 }, { reps: 8, weight_kg: 85 }, { reps: 8, weight_kg: 85 }];
+  const detailed = await a.client.rpc('create_program_for_student', {
+    p_student_id: b.id,
+    p_program: { name: 'Séries détaillées', days: [{ weekday: 1, title: 'A', exercises: [
+      { exercise_id: rower, target_sets: 1, target_duration_seconds: 600, is_warmup: true },
+      { exercise_id: bench, set_targets: detailedSets },
+    ] }] },
+  });
+  const detailedRows = detailed.data
+    ? await b.client.from('program_exercises').select('position, target_sets, target_duration_seconds, set_targets, program_days!inner(program_id)').eq('program_days.program_id', detailed.data).order('position')
+    : null;
+  check('programme : durée (rameur) et séries détaillées 1 × 5 puis 3 × 8',
+    !detailed.error && detailedRows?.data?.[0]?.target_duration_seconds === 600 && detailedRows?.data?.[1]?.target_sets === 4
+      && JSON.stringify(detailedRows?.data?.[1]?.set_targets) === JSON.stringify(detailedSets),
+    detailed.error?.message ?? JSON.stringify(detailedRows?.data));
+  // Photo de bilan (retour 30) : privée, visible par le coach qui a le partage, jamais par un inconnu.
+  const { data: bCheckin } = await b.client.from('body_measurements').select('id').eq('user_id', b.id).limit(1).single();
+  const photoPath = `${b.id}/${bCheckin.id}/${randomUUID()}.jpg`;
+  const photoUpload = await b.client.storage.from('checkin-photos').upload(photoPath, jpeg(), { contentType: 'image/jpeg' });
+  const photoRow = await b.client.from('body_measurement_photos').insert({ measurement_id: bCheckin.id, user_id: b.id, object_path: photoPath });
+  const coachPhoto = await a.client.storage.from('checkin-photos').createSignedUrl(photoPath, 60);
+  const coachPhotoFetch = coachPhoto.data ? await fetch(coachPhoto.data.signedUrl) : null;
+  const strangerPhoto = await c.client.storage.from('checkin-photos').createSignedUrl(photoPath, 60);
+  check('photo de bilan : visible par le coach (partage), refusée à un inconnu',
+    !photoUpload.error && !photoRow.error && coachPhotoFetch?.status === 200 && !!strangerPhoto.error,
+    photoUpload.error?.message ?? photoRow.error?.message ?? coachPhoto.error?.message ?? `HTTP ${coachPhotoFetch?.status}`);
   const submissionId = randomUUID();
   const videoPath = `${b.id}/${submissionId}/video.mp4`;
   const video = await b.client.storage.from('coach-videos').upload(videoPath, mp4(), { contentType: 'video/mp4' });

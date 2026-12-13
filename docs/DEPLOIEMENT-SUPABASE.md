@@ -30,7 +30,16 @@ Depuis le dossier du projet :
 ```bash
 npx supabase login                         # ouvre le navigateur
 npx supabase link --project-ref <ref>      # demande le mot de passe de la base
-npx supabase db push                       # applique les 13 migrations
+npx supabase db push                       # applique les migrations dans l'ordre
+```
+
+**Sans mot de passe de base** (méthode utilisée pour LIFTR) : chaque migration est envoyée à l'API Management avec un jeton personnel (supabase.com/dashboard/account/tokens, à ne jamais enregistrer dans un fichier du dépôt). La migration et son enregistrement dans `supabase_migrations.schema_migrations` s'exécutent dans une seule transaction : en cas d'erreur, rien n'est appliqué. Appliquer les nouvelles migrations dans l'ordre, une seule fois chacune (`select version from supabase_migrations.schema_migrations order by version` liste celles déjà appliquées).
+
+```bash
+node scripts/build-migration-query.cjs supabase/migrations/<version>_<nom>.sql > migration.json
+curl -sS -X POST "https://api.supabase.com/v1/projects/<ref>/database/query" \
+  -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  --data-binary @migration.json
 ```
 
 Les migrations créent : tables et index, RLS sur toutes les tables, fonctions (schéma `private` non exposé), buckets de stockage privés (`post-media`, `coach-videos`) et public (`avatars`) avec leurs règles, bibliothèque d'exercices et badges (données de référence, nécessaires en production), tâches planifiées `pg_cron` (challenges officiels mensuels).

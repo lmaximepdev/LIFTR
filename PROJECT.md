@@ -9,9 +9,9 @@
 
 > Section à lire en premier pour reprendre le travail (nouvelle session, limite atteinte, etc.).
 
-- **Sauvegarde** : pas de GitHub (choix de l'utilisateur). Commits Git locaux + archives envoyées dans la conversation à chaque jalon : `liftr-source.zip` (code) et `liftr.bundle` (historique Git ; restauration : `git clone liftr.bundle liftr`).
+- **Sauvegarde** : dépôt GitHub **privé** https://github.com/lmaximepdev/LIFTR (branche `main`), mis à jour (`git push`) après chaque série de changements. En plus, archives envoyées dans la conversation à chaque jalon : `liftr-source.zip` (code) et `liftr.bundle` (historique Git ; restauration : `git clone liftr.bundle liftr`).
 - **Restaurer l'environnement de dev** (si le conteneur a été réinitialisé) :
-  1. Restaurer le dépôt depuis la dernière archive, puis `npm install`.
+  1. Cloner le dépôt (`git clone https://github.com/lmaximepdev/LIFTR.git liftr`) ou le restaurer depuis la dernière archive, puis `npm install`.
   2. Docker : `dockerd &` puis `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npx supabase start -x studio,logflare,vector,postgres-meta,supavisor,imgproxy`.
   3. `.env` : copier `.env.example`, renseigner la clé publishable affichée par `npx supabase status`.
   4. `npm test` (105 tests unitaires/composants), `npm run test:integration` (105 tests), `npx tsc --noEmit`, `npx eslint .`, `npm run export:check` (bundles iOS + Android).
@@ -20,7 +20,7 @@
 - **EAS** : projet Expo `@lmaximepdev/liftr` (projectId dans `app.json`), variables `EXPO_PUBLIC_SUPABASE_*` créées sur EAS pour development/preview/production, keystore Android géré par EAS. Jeton Expo de l'utilisateur = « network secret » pour `api.expo.dev` (commandes : `EXPO_TOKEN=proxy-injected npx eas-cli@latest …`).
 - **Test sur téléphones** : 2 Android → APK du profil `preview`. **Build 1 réussi** (30/11/2026, commit `2ffc5cb`, build EAS `4f859843-2764-4e78-8e52-52652b8c2ce2`) : variables Supabase hébergées confirmées dans le journal de build, expo-doctor 20/20, Gradle OK. Lien envoyé à l'utilisateur. Push Android : nécessite Firebase (FCM), pas encore configuré.
 - **Version à installer** : build 4 (1.1.0), lien ci-dessous (§6.3) ; il remplace le build 3 sans désinstaller.
-- **En attente** : retours de test sur les téléphones ; dépôt GitHub privé `liftr` à créer par l'utilisateur (compte `lmaximepdev`) pour y pousser le code.
+- **En attente** : retours de test sur les téléphones.
 - **Audit Supabase (advisors)** : sécurité → seuls avertissements = fonctions SECURITY DEFINER appelables (voulu : machines à états avec contrôles explicites, testées ; `is_username_available` ouverte aux visiteurs pour l'inscription). Performance → index des clés étrangères ajoutés (migration 11) ; reste 3 tables avec plusieurs politiques permissives (optimisation possible, comportement validé).
 
 ## 1. Vision produit
@@ -216,6 +216,7 @@ onboarding    pseudo/nom, unités, confidentialité
 | D29 | Cibles par série en JSON validé par une fonction SQL immuable (`private.valid_set_targets`) plutôt qu'une table de séries | Peu de lignes, lecture en un seul appel, mêmes bornes que les colonnes ; compatibilité : la 1re série reste dans les colonnes historiques |
 | D30 | Photos de bilan : table + bucket privé, accès réservé au coach avec partage (pas `can_view_body_metrics`, qui inclut l'audience) | Les photos du corps sont plus sensibles que les mesures |
 | D28 | Schéma musculaire : bibliothèque MIT `react-native-body-highlighter` (version figée) plutôt qu'un dessin maison ou de la 3D | Clair et précis, sans module natif ; couleurs imposées par zone pour respecter le thème |
+| D31 | Code propriétaire « tous droits réservés » (le `LICENSE` MIT du modèle Expo est conservé dans `THIRD_PARTY_NOTICES.md`) ; dépôt GitHub privé | Application commerciale : une licence libre publiée ne peut plus être retirée pour les versions diffusées |
 
 ---
 

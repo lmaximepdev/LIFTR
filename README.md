@@ -126,3 +126,7 @@ docs/             Guides de déploiement, stores, sécurité, juridique
 1. **Supabase** : créer le projet, appliquer les migrations, déployer les fonctions, configurer les secrets → [docs/DEPLOIEMENT-SUPABASE.md](docs/DEPLOIEMENT-SUPABASE.md).
 2. **Builds et stores** (EAS, Apple, Google, notifications push) → [docs/STORES.md](docs/STORES.md).
 3. **Juridique** : faire valider CGU, politique de confidentialité et âge minimum → [docs/JURIDIQUE.md](docs/JURIDIQUE.md).
+
+## Licence
+
+Code propriétaire, tous droits réservés : voir [LICENSE](LICENSE). Composants tiers : [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
